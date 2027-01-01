@@ -12,7 +12,21 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.curriculum_data import STAGE_MAP, TOPIC_MAP, TOPICS
 from app.db import get_conn, init_db, utc_now_iso
-from app.models import SettingsUpdate, ToggleBlockRequest
+from app.models import (
+    IntuitionSubmitRequest,
+    MasteryCheckRequest,
+    NumericalSubmitRequest,
+    SettingsUpdate,
+    StepCompleteRequest,
+    ToggleBlockRequest,
+)
+from app.services.lessons import (
+    complete_mastery_check,
+    get_lesson_detail,
+    grade_intuition_questions,
+    grade_numerical_exercises,
+    mark_lesson_step_completed,
+)
 from app.services.mastery import build_curriculum_payload, compute_topic_statuses, record_topic_open
 from app.services.planner import get_or_create_today_plan, toggle_study_block
 
@@ -233,6 +247,68 @@ def get_settings() -> dict[str, Any]:
         return dict(row)
 
 
+@app.get("/api/lessons/{topic_id}")
+def get_lesson(topic_id: str) -> dict[str, Any]:
+    """Return full 10-step Intuition Engine lesson and learner progress."""
+    with get_conn() as conn:
+        try:
+            return get_lesson_detail(conn, topic_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/lessons/{topic_id}/step")
+def complete_lesson_step(topic_id: str, payload: StepCompleteRequest) -> dict[str, Any]:
+    """Mark one Intuition Engine step (1-10) completed."""
+    with get_conn() as conn:
+        try:
+            return mark_lesson_step_completed(conn, topic_id, payload.step_number)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/lessons/{topic_id}/submit-numerical")
+def submit_numerical(topic_id: str, payload: NumericalSubmitRequest) -> dict[str, Any]:
+    """Grade numerical exercises for a lesson."""
+    with get_conn() as conn:
+        try:
+            return grade_numerical_exercises(conn, topic_id, payload.answers)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/lessons/{topic_id}/submit-intuition")
+def submit_intuition(topic_id: str, payload: IntuitionSubmitRequest) -> dict[str, Any]:
+    """Grade intuition check questions for a lesson."""
+    with get_conn() as conn:
+        try:
+            return grade_intuition_questions(conn, topic_id, payload.answers)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/lessons/{topic_id}/mastery-check")
+def submit_mastery_check(topic_id: str, payload: MasteryCheckRequest) -> dict[str, Any]:
+    """Record own-words summary and confidence, then check full mastery."""
+    with get_conn() as conn:
+        try:
+            return complete_mastery_check(
+                conn, topic_id, payload.confidence_rating, payload.own_words_summary
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
 @app.put("/api/settings")
 def update_settings(payload: SettingsUpdate) -> dict[str, Any]:
     """Update daily study target and mentor mode."""
@@ -253,3 +329,65 @@ def update_settings(payload: SettingsUpdate) -> dict[str, Any]:
         )
         row = conn.execute("SELECT * FROM learner_settings WHERE id = 1").fetchone()
         return dict(row)
+
+
+@app.get("/api/lessons/{topic_id}")
+def get_lesson(topic_id: str) -> dict[str, Any]:
+    """Return full 10-step Intuition Engine lesson and learner progress."""
+    with get_conn() as conn:
+        try:
+            return get_lesson_detail(conn, topic_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/lessons/{topic_id}/step")
+def complete_lesson_step(topic_id: str, payload: StepCompleteRequest) -> dict[str, Any]:
+    """Mark one Intuition Engine step (1-10) completed."""
+    with get_conn() as conn:
+        try:
+            return mark_lesson_step_completed(conn, topic_id, payload.step_number)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/lessons/{topic_id}/submit-numerical")
+def submit_numerical(topic_id: str, payload: NumericalSubmitRequest) -> dict[str, Any]:
+    """Grade numerical exercises for a lesson."""
+    with get_conn() as conn:
+        try:
+            return grade_numerical_exercises(conn, topic_id, payload.answers)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/lessons/{topic_id}/submit-intuition")
+def submit_intuition(topic_id: str, payload: IntuitionSubmitRequest) -> dict[str, Any]:
+    """Grade intuition check questions for a lesson."""
+    with get_conn() as conn:
+        try:
+            return grade_intuition_questions(conn, topic_id, payload.answers)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/api/lessons/{topic_id}/mastery-check")
+def submit_mastery_check(topic_id: str, payload: MasteryCheckRequest) -> dict[str, Any]:
+    """Record own-words summary and confidence, then check full mastery."""
+    with get_conn() as conn:
+        try:
+            return complete_mastery_check(
+                conn, topic_id, payload.confidence_rating, payload.own_words_summary
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc

@@ -129,3 +129,84 @@ export interface LearnerSettings {
   ai_mode: "auto" | "deterministic";
   updated_at: string;
 }
+
+export interface LessonStep {
+  step_number: number;
+  label: string;
+  title: string;
+  body: string;
+  diagram?: Record<string, unknown>;
+}
+
+export interface CommonMistake {
+  mistake: string;
+  why_it_happens: string;
+  fix: string;
+}
+
+export interface NumericalExercise {
+  id: string;
+  prompt: string;
+  hint: string;
+  expected: number;
+  tolerance: number;
+  explanation: string;
+}
+
+export interface IntuitionQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correct_index: number;
+  explanation: string;
+}
+
+export interface MasteryStatus {
+  intuition_steps_done: boolean;
+  steps_completed_count: number;
+  numerical_passed: boolean;
+  intuition_passed: boolean;
+  prep_completed: boolean;
+  practice_verified: boolean;
+  mastered: boolean;
+}
+
+export interface LessonDetailResponse {
+  topic: {
+    id: string;
+    stage_id: string;
+    title: string;
+    short_goal: string;
+    learning_objectives: string[];
+    tensortonic_title: string | null;
+    tensortonic_url: string | null;
+    visual_lab_id: string | null;
+    status: string;
+  };
+  lesson: {
+    topic_id: string;
+    title: string;
+    simple_summary: string;
+    steps: LessonStep[];
+    common_mistakes: CommonMistake[];
+    numerical_exercises: NumericalExercise[];
+    intuition_questions: IntuitionQuestion[];
+    prep_guidance: {
+      problem_name: string;
+      tiny_example: string;
+      edge_cases: string[];
+    };
+  };
+  progress: {
+    steps_completed: number[];
+    numerical_score: number;
+    numerical_total: number;
+    numerical_passed: boolean;
+    intuition_score: number;
+    intuition_total: number;
+    intuition_passed: boolean;
+    prep_completed: boolean;
+    confidence_rating: number;
+    mastery: MasteryStatus;
+  };
+}
