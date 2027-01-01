@@ -11,18 +11,26 @@ from pathlib import Path
 from typing import Iterator
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "ml_gym.db"
+_INITIALIZED_PATHS: set[str] = set()
 
 
 def get_db_path() -> Path:
-    """Return configured SQLite database file path."""
+    """Return configured SQLite database file path (using /tmp on Vercel)."""
     override = os.environ.get("ML_GYM_DB_PATH")
-    return Path(override) if override else DEFAULT_DB_PATH
+    if override:
+        return Path(override)
+    if os.environ.get("VERCEL"):
+        return Path("/tmp/ml_gym.db")
+    return DEFAULT_DB_PATH
 
 
 @contextmanager
-def get_conn(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
+def get_conn(db_path: Path | None = None, auto_init: bool = True) -> Iterator[sqlite3.Connection]:
     """Yield a SQLite connection with row_factory and foreign keys enabled."""
     path = db_path or get_db_path()
+    path_key = str(path.resolve())
+    if auto_init and path_key not in _INITIALIZED_PATHS:
+        init_db(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path), check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -218,7 +226,9 @@ CURATED_TENSORTONIC_PROBLEMS = [
 def init_db(db_path: Path | None = None) -> None:
     """Create database tables and seed initial settings and curated records."""
     now = utc_now_iso()
-    with get_conn(db_path) as conn:
+    path = db_path or get_db_path()
+    _INITIALIZED_PATHS.add(str(path.resolve()))
+    with get_conn(path, auto_init=False) as conn:
         conn.executescript(SCHEMA_SQL)
 
         existing_settings = conn.execute(

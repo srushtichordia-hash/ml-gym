@@ -16,7 +16,7 @@ import { ProblemPrepView } from "./features/problem-prep/ProblemPrepView";
 import { RevisionView } from "./features/revision/RevisionView";
 import { TrackerView } from "./features/tracker/TrackerView";
 import { VisualLabView } from "./features/visual-lab/VisualLabView";
-import { api } from "./lib/api";
+import { api, restoreBackupIfColdStart } from "./lib/api";
 import type { CurriculumData, DashboardData, NavTab } from "./types/mlgym";
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: React.ReactNode }[] = [
@@ -54,7 +54,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    void refreshAll();
+    void (async () => {
+      await restoreBackupIfColdStart();
+      await refreshAll();
+    })();
   }, [refreshAll]);
 
   const handleOpenTopic = async (topicId: string) => {

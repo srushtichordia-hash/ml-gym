@@ -490,3 +490,55 @@ def post_mentor_reset(payload: MentorResetRequest) -> dict[str, Any]:
             return reset_mentor_thread(conn, payload.topic_id)
         except ValueError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+STATE_TABLES = (
+    "learner_settings",
+    "topic_progress",
+    "study_logs",
+    "tensortonic_problems",
+    "problem_preps",
+    "revision_cards",
+    "revision_history",
+    "mentor_threads",
+    "mentor_messages",
+)
+
+
+@app.get("/api/state/export")
+def export_state() -> dict[str, Any]:
+    """Export all learner activity as JSON for backup and serverless cold-start recovery."""
+    with get_conn() as conn:
+        tables = {
+            name: [dict(r) for r in conn.execute(f"SELECT * FROM {name}").fetchall()]
+            for name in STATE_TABLES
+        }
+        has_activity = bool(tables["topic_progress"] or tables["study_logs"])
+        return {"version": 1, "has_activity": has_activity, "tables": tables}
+
+
+@app.post("/api/state/import")
+def import_state(payload: dict[str, Any]) -> dict[str, Any]:
+    """Restore learner activity snapshot when the backend starts fresh (e.g. serverless cold start)."""
+    tables = payload.get("tables")
+    if not isinstance(tables, dict):
+        raise HTTPException(status_code=400, detail="Invalid state snapshot")
+
+    with get_conn() as conn:
+        # Clear in reverse foreign-key order
+        for name in reversed(STATE_TABLES):
+            conn.execute(f"DELETE FROM {name}")
+
+        for name in STATE_TABLES:
+            rows = tables.get(name) or []
+            if not rows:
+                continue
+            cols = list(rows[0].keys())
+            placeholders = ", ".join("?" for _ in cols)
+            col_sql = ", ".join(cols)
+            for row in rows:
+                conn.execute(
+                    f"INSERT OR REPLACE INTO {name} ({col_sql}) VALUES ({placeholders})",
+                    tuple(row[c] for c in cols),
+                )
+        return {"restored": True}
