@@ -53,6 +53,7 @@ class TrackerUpdateRequest(BaseModel):
     independently_reconstructed: bool | None = None
     difficulty_rating: int | None = Field(default=None, ge=1, le=5)
     notes: str | None = None
+    assign_today: bool | None = None
 
 
 class RevisionReviewRequest(BaseModel):

@@ -10,6 +10,7 @@ from app.curriculum_data import TOPIC_MAP
 from app.db import utc_now_iso
 from app.lessons import LESSONS_BY_ID
 from app.services.lessons import _maybe_mark_mastered
+from app.services.library import get_problem_by_slug
 from app.services.mastery import record_topic_open
 
 PREP_QUESTIONS = [
@@ -26,30 +27,67 @@ PREP_QUESTIONS = [
 ]
 
 
-def get_problem_prep(conn: sqlite3.Connection, topic_id: str) -> dict[str, Any]:
-    """Load saved 10-step problem prep for a topic."""
-    if topic_id not in TOPIC_MAP:
-        raise ValueError(f"Unknown topic: {topic_id}")
+def get_problem_prep(
+    conn: sqlite3.Connection, topic_id: str, problem_slug: str = ""
+) -> dict[str, Any]:
+    """Load saved 10-step problem prep for a specific TensorTonic problem or curriculum topic."""
+    catalog_item = get_problem_by_slug(problem_slug) if problem_slug else None
+    if problem_slug and not catalog_item:
+        raise ValueError(f"Unknown TensorTonic problem: {problem_slug}")
+
+    resolved_topic_id = catalog_item["topic_id"] if catalog_item else topic_id
+    if resolved_topic_id not in TOPIC_MAP:
+        raise ValueError(f"Unknown topic: {resolved_topic_id}")
 
     row = conn.execute(
-        "SELECT * FROM problem_preps WHERE topic_id = ?", (topic_id,)
+        "SELECT * FROM problem_preps WHERE topic_id = ? AND problem_slug = ?",
+        (resolved_topic_id, problem_slug),
     ).fetchone()
-    lesson = LESSONS_BY_ID.get(topic_id)
-    guidance = (
-        lesson["prep_guidance"]
-        if lesson
-        else {
-            "problem_name": TOPIC_MAP[topic_id].tensortonic_title or TOPIC_MAP[topic_id].title,
-            "tiny_example": "Pick a 2-number example and trace it by hand.",
-            "edge_cases": ["Empty input", "Shape mismatch", "Zero division"],
+
+    if catalog_item:
+        blueprint = catalog_item["prep_blueprint"]
+        questions = blueprint.get("questions", PREP_QUESTIONS)
+        guidance = {
+            "problem_name": catalog_item["title"],
+            "problem_slug": catalog_item["slug"],
+            "short_description": catalog_item["short_description"],
+            "tiny_example": blueprint.get("tiny_example_hint", ""),
+            "edge_cases": blueprint.get("edge_cases_hint", []),
+            "io_hint": blueprint.get("io_hint", ""),
+            "math_focus": blueprint.get("math_focus", ""),
+            "pseudocode_outline": blueprint.get("pseudocode_outline", []),
+            "difficulty": catalog_item["difficulty"],
+            "availability": catalog_item["availability"],
+            "base_category": catalog_item["base_category"],
+            "stage_title": catalog_item["stage_title"],
+            "prerequisites": catalog_item.get("prerequisites", []),
+            "learning_order": catalog_item["learning_order"],
         }
-    )
+        tensortonic_url = catalog_item["url"]
+    else:
+        lesson = LESSONS_BY_ID.get(resolved_topic_id)
+        questions = PREP_QUESTIONS
+        guidance = (
+            lesson["prep_guidance"]
+            if lesson
+            else {
+                "problem_name": TOPIC_MAP[resolved_topic_id].tensortonic_title
+                or TOPIC_MAP[resolved_topic_id].title,
+                "tiny_example": "Pick a 2-number example and trace it by hand.",
+                "edge_cases": ["Empty input", "Shape mismatch", "Zero division"],
+            }
+        )
+        tensortonic_url = (
+            TOPIC_MAP[resolved_topic_id].tensortonic_url
+            or "https://www.tensortonic.com/problems"
+        )
 
     return {
-        "topic_id": topic_id,
-        "topic_title": TOPIC_MAP[topic_id].title,
-        "tensortonic_url": TOPIC_MAP[topic_id].tensortonic_url or "https://www.tensortonic.com/problems",
-        "questions": PREP_QUESTIONS,
+        "topic_id": resolved_topic_id,
+        "topic_title": TOPIC_MAP[resolved_topic_id].title,
+        "problem_slug": problem_slug,
+        "tensortonic_url": tensortonic_url,
+        "questions": questions,
         "guidance": guidance,
         "answers": json.loads(row["answers_json"]) if row else {},
         "pseudocode": row["pseudocode"] if row else "",
@@ -62,47 +100,66 @@ def save_problem_prep(
     topic_id: str,
     answers: dict[str, str],
     pseudocode: str,
+    problem_slug: str = "",
 ) -> dict[str, Any]:
     """Save learner problem decomposition and evaluate whether prep gate is satisfied."""
-    if topic_id not in TOPIC_MAP:
-        raise ValueError(f"Unknown topic: {topic_id}")
+    catalog_item = get_problem_by_slug(problem_slug) if problem_slug else None
+    if problem_slug and not catalog_item:
+        raise ValueError(f"Unknown TensorTonic problem: {problem_slug}")
 
-    record_topic_open(conn, topic_id)
+    resolved_topic_id = catalog_item["topic_id"] if catalog_item else topic_id
+    if resolved_topic_id not in TOPIC_MAP:
+        raise ValueError(f"Unknown topic: {resolved_topic_id}")
+
+    try:
+        record_topic_open(conn, resolved_topic_id)
+    except PermissionError:
+        pass
+
     answered_count = sum(1 for q in PREP_QUESTIONS[:9] if len(answers.get(q["id"], "").strip()) >= 3)
     has_pseudocode = len(pseudocode.strip()) >= 15
     completed = answered_count >= 6 and has_pseudocode
 
     now = utc_now_iso()
-    title = TOPIC_MAP[topic_id].tensortonic_title or TOPIC_MAP[topic_id].title
+    title = (
+        catalog_item["title"]
+        if catalog_item
+        else (TOPIC_MAP[resolved_topic_id].tensortonic_title or TOPIC_MAP[resolved_topic_id].title)
+    )
     existing = conn.execute(
-        "SELECT id FROM problem_preps WHERE topic_id = ?", (topic_id,)
+        "SELECT id FROM problem_preps WHERE topic_id = ? AND problem_slug = ?",
+        (resolved_topic_id, problem_slug),
     ).fetchone()
     if existing:
         conn.execute(
             """
             UPDATE problem_preps
-            SET answers_json = ?, pseudocode = ?, completed = ?, updated_at = ?
-            WHERE topic_id = ?
+            SET problem_title = ?, answers_json = ?, pseudocode = ?, completed = ?, updated_at = ?
+            WHERE topic_id = ? AND problem_slug = ?
             """,
-            (json.dumps(answers), pseudocode, 1 if completed else 0, now, topic_id),
+            (title, json.dumps(answers), pseudocode, 1 if completed else 0, now, resolved_topic_id, problem_slug),
         )
     else:
         conn.execute(
             """
             INSERT INTO problem_preps
-            (topic_id, problem_title, answers_json, pseudocode, completed, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?)
+            (topic_id, problem_slug, problem_title, answers_json, pseudocode, completed, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (topic_id, title, json.dumps(answers), pseudocode, 1 if completed else 0, now),
+            (resolved_topic_id, problem_slug, title, json.dumps(answers), pseudocode, 1 if completed else 0, now),
         )
 
+    any_done = conn.execute(
+        "SELECT 1 FROM problem_preps WHERE topic_id = ? AND completed = 1 LIMIT 1",
+        (resolved_topic_id,),
+    ).fetchone()
     conn.execute(
         "UPDATE topic_progress SET prep_completed = ?, updated_at = ? WHERE topic_id = ?",
-        (1 if completed else 0, now, topic_id),
+        (1 if any_done else 0, now, resolved_topic_id),
     )
-    mastery = _maybe_mark_mastered(conn, topic_id)
+    mastery = _maybe_mark_mastered(conn, resolved_topic_id)
 
-    result = get_problem_prep(conn, topic_id)
+    result = get_problem_prep(conn, resolved_topic_id, problem_slug=problem_slug)
     result["answered_count"] = answered_count
     result["mastery"] = mastery
     return result

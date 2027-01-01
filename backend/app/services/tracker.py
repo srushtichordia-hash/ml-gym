@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any
@@ -31,6 +32,12 @@ def list_tracked_problems(conn: sqlite3.Connection) -> dict[str, Any]:
     return {"problems": problems, "assigned_today": assigned_today}
 
 
+def _extract_problem_slug(url: str) -> str | None:
+    """Extract canonical TensorTonic problem slug if URL targets /problems/<slug>."""
+    match = re.search(r"tensortonic\.com/problems/([a-z0-9-]+)", url.strip().lower())
+    return match.group(1) if match else None
+
+
 def create_tracked_problem(
     conn: sqlite3.Connection,
     topic_id: str,
@@ -39,7 +46,7 @@ def create_tracked_problem(
     difficulty_rating: int,
     assign_today: bool,
 ) -> dict[str, Any]:
-    """Add a learner-entered TensorTonic problem URL linked to a curriculum topic."""
+    """Add a learner-entered TensorTonic problem URL linked to a curriculum topic without duplicates."""
     if topic_id not in TOPIC_MAP:
         raise ValueError(f"Unknown topic: {topic_id}")
     if not url.startswith(("https://", "http://")):
@@ -47,14 +54,42 @@ def create_tracked_problem(
 
     now = utc_now_iso()
     assigned_date = datetime.now(timezone.utc).date().isoformat() if assign_today else None
+    clean_url = url.strip()
+    clean_title = title.strip()
+    pslug = _extract_problem_slug(clean_url)
+
+    existing = None
+    if pslug:
+        existing = conn.execute(
+            "SELECT * FROM tensortonic_problems WHERE problem_slug = ?", (pslug,)
+        ).fetchone()
+    if not existing:
+        existing = conn.execute(
+            "SELECT * FROM tensortonic_problems WHERE topic_id = ? AND lower(title) = ? AND url = ?",
+            (topic_id, clean_title.lower(), clean_url),
+        ).fetchone()
+
+    if existing:
+        if assigned_date and not existing["assigned_date"]:
+            conn.execute(
+                "UPDATE tensortonic_problems SET assigned_date = ?, updated_at = ? WHERE id = ?",
+                (assigned_date, now, existing["id"]),
+            )
+            existing = conn.execute(
+                "SELECT * FROM tensortonic_problems WHERE id = ?", (existing["id"],)
+            ).fetchone()
+        item = dict(existing)
+        item["topic_title"] = TOPIC_MAP[item["topic_id"]].title
+        return item
+
     cur = conn.execute(
         """
         INSERT INTO tensortonic_problems
-        (topic_id, title, url, status, attempts, used_hints, used_solution,
+        (topic_id, problem_slug, title, url, status, attempts, used_hints, used_solution,
          independently_reconstructed, difficulty_rating, notes, assigned_date, is_curated, updated_at)
-        VALUES (?, ?, ?, 'not_started', 0, 0, 0, 0, ?, '', ?, 0, ?)
+        VALUES (?, ?, ?, ?, 'not_started', 0, 0, 0, 0, ?, '', ?, 0, ?)
         """,
-        (topic_id, title.strip(), url.strip(), difficulty_rating, assigned_date, now),
+        (topic_id, pslug, clean_title, clean_url, difficulty_rating, assigned_date, now),
     )
     row = conn.execute(
         "SELECT * FROM tensortonic_problems WHERE id = ?", (cur.lastrowid,)

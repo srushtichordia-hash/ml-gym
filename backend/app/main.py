@@ -34,6 +34,7 @@ from app.services.lessons import (
     grade_numerical_exercises,
     mark_lesson_step_completed,
 )
+from app.services.library import log_library_problem_progress, query_library
 from app.services.mastery import build_curriculum_payload, compute_topic_statuses, record_topic_open
 from app.services.mentor import get_or_create_thread, interact_with_mentor, reset_mentor_thread
 from app.services.planner import get_or_create_today_plan, toggle_study_block
@@ -375,6 +376,28 @@ def submit_mastery_check(topic_id: str, payload: MasteryCheckRequest) -> dict[st
             raise HTTPException(status_code=403, detail=str(exc)) from exc
 
 
+@app.get("/api/prep/problem/{slug}")
+def get_problem_specific_prep(slug: str) -> dict[str, Any]:
+    """Get 10-question Problem-Solving Intuition Builder tailored to a specific TensorTonic problem."""
+    with get_conn() as conn:
+        try:
+            return get_problem_prep(conn, "", problem_slug=slug)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.put("/api/prep/problem/{slug}")
+def put_problem_specific_prep(slug: str, payload: ProblemPrepSaveRequest) -> dict[str, Any]:
+    """Save 10-question decomposition and pseudocode for a specific TensorTonic problem."""
+    with get_conn() as conn:
+        try:
+            return save_problem_prep(conn, "", payload.answers, payload.pseudocode, problem_slug=slug)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
 @app.get("/api/prep/{topic_id}")
 def get_prep(topic_id: str) -> dict[str, Any]:
     """Get 10-question Problem-Solving Intuition Builder state."""
@@ -395,6 +418,44 @@ def put_prep(topic_id: str, payload: ProblemPrepSaveRequest) -> dict[str, Any]:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.get("/api/library/problems")
+def get_library_problems(
+    q: str | None = None,
+    stage_id: str | None = None,
+    topic_id: str | None = None,
+    difficulty: str | None = None,
+    availability: str | None = None,
+    status: str | None = None,
+    sort: str = "learning_order",
+    offset: int = 0,
+    limit: int = 100,
+) -> dict[str, Any]:
+    """Return complete organized TensorTonic library with search, filtering, and learner progress."""
+    with get_conn() as conn:
+        return query_library(
+            conn,
+            q=q,
+            stage_id=stage_id,
+            topic_id=topic_id,
+            difficulty=difficulty,
+            availability=availability,
+            status=status,
+            sort=sort,
+            offset=offset,
+            limit=limit,
+        )
+
+
+@app.post("/api/library/problems/{slug}/log")
+def log_library_problem(slug: str, payload: TrackerUpdateRequest) -> dict[str, Any]:
+    """Record attempts, completion, hints/solution flags, reconstruction, or notes for any catalog problem."""
+    with get_conn() as conn:
+        try:
+            return log_library_problem_progress(conn, slug, payload.model_dump(exclude_none=True))
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @app.get("/api/tracker/problems")
@@ -513,7 +574,19 @@ def export_state() -> dict[str, Any]:
             name: [dict(r) for r in conn.execute(f"SELECT * FROM {name}").fetchall()]
             for name in STATE_TABLES
         }
-        has_activity = bool(tables["topic_progress"] or tables["study_logs"])
+        has_problem_activity = any(
+            r.get("attempts", 0) > 0
+            or r.get("status", "not_started") != "not_started"
+            or bool(r.get("notes", ""))
+            or r.get("is_curated", 1) == 0
+            for r in tables["tensortonic_problems"]
+        )
+        has_activity = bool(
+            tables["topic_progress"]
+            or tables["study_logs"]
+            or tables["problem_preps"]
+            or has_problem_activity
+        )
         return {"version": 1, "has_activity": has_activity, "tables": tables}
 
 
