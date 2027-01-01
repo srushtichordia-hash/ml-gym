@@ -34,14 +34,14 @@ export function AdvancedLabs({ activeId }: { activeId: string }) {
     const pooled = Math.max(reluOut[0][0], reluOut[0][1], reluOut[1][0], reluOut[1][1]);
 
     return (
-      <div className="space-y-4">
+      <div className="space-y-5">
         <div className="grid gap-4 md:grid-cols-2">
           <Slider label="Window row" value={winRow} min={0} max={2} onChange={setWinRow} />
           <Slider label="Window col" value={winCol} min={0} max={2} onChange={setWinCol} />
         </div>
-        <div className="flex flex-wrap gap-6 font-mono text-xs">
+        <div className="flex flex-wrap gap-8 font-mono text-xs">
           <div>
-            <p className="mb-2 text-[#94a3b8]">5×5 Image (step edge in middle)</p>
+            <p className="mb-2 text-[#57534E]">5×5 Image (step edge in middle)</p>
             <div className="grid grid-cols-5 gap-1">
               {SAMPLE_IMAGE.map((row, r) =>
                 row.map((val, c) => {
@@ -49,10 +49,10 @@ export function AdvancedLabs({ activeId }: { activeId: string }) {
                   return (
                     <span
                       key={`${r}-${c}`}
-                      className={`flex h-8 w-8 items-center justify-center rounded border ${
+                      className={`flex h-8 w-8 items-center justify-center border ${
                         inWin
-                          ? "border-[#3b82f6] bg-[#3b82f6]/20 text-white"
-                          : "border-[#242b36] bg-[#0b0d10] text-[#94a3b8]"
+                          ? "border-[#B85038] bg-[#B85038]/15 font-semibold text-[#B85038]"
+                          : "border-[#E2DBD0] bg-[#FAF7F2] text-[#78716C]"
                       }`}
                     >
                       {val}
@@ -64,7 +64,7 @@ export function AdvancedLabs({ activeId }: { activeId: string }) {
           </div>
 
           <div>
-            <p className="mb-2 text-[#94a3b8]">3×3 Output Feature Map</p>
+            <p className="mb-2 text-[#57534E]">3×3 Output Feature Map</p>
             <div className="grid grid-cols-3 gap-1">
               {convOut.map((row, r) =>
                 row.map((val, c) => {
@@ -72,10 +72,10 @@ export function AdvancedLabs({ activeId }: { activeId: string }) {
                   return (
                     <span
                       key={`${r}-${c}`}
-                      className={`flex h-8 w-10 items-center justify-center rounded border ${
+                      className={`flex h-8 w-10 items-center justify-center border ${
                         active
-                          ? "border-[#10b981] bg-[#10b981]/20 text-[#10b981]"
-                          : "border-[#242b36] bg-[#0b0d10] text-[#cbd5e1]"
+                          ? "border-[#3F624D] bg-[#3F624D]/15 font-semibold text-[#3F624D]"
+                          : "border-[#E2DBD0] bg-[#FAF7F2] text-[#1C1917]"
                       }`}
                     >
                       {val}
@@ -85,7 +85,7 @@ export function AdvancedLabs({ activeId }: { activeId: string }) {
               )}
             </div>
             {activeId === "cnn-features" && (
-              <p className="mt-3 text-[#10b981]">
+              <p className="mt-3 font-semibold text-[#3F624D]">
                 After ReLU + 2×2 Max Pool (top-left): {pooled}
               </p>
             )}
@@ -100,7 +100,7 @@ export function AdvancedLabs({ activeId }: { activeId: string }) {
     const tokens = ["The", "cat", "sat"];
     return (
       <div className="space-y-4">
-        <p className="text-xs text-[#94a3b8]">
+        <p className="text-xs text-[#57534E]">
           Adjust how strongly the query token matches each key token. Softmax turns raw dot-product scores into attention weights summing to 1.0.
         </p>
         <div className="grid gap-4 md:grid-cols-3">
@@ -110,14 +110,14 @@ export function AdvancedLabs({ activeId }: { activeId: string }) {
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           {tokens.map((tok, i) => (
-            <div key={tok} className="rounded-lg border border-[#242b36] bg-[#0b0d10] p-4">
-              <div className="text-xs text-[#94a3b8]">Token: &ldquo;{tok}&rdquo;</div>
-              <div className="mt-1 font-mono text-lg text-[#10b981]">
+            <div key={tok} className="border border-[#E2DBD0] bg-[#FAF7F2] p-4">
+              <div className="text-xs text-[#57534E]">Token: &ldquo;{tok}&rdquo;</div>
+              <div className="mt-1 font-mono text-lg font-semibold text-[#3F624D]">
                 {(weights[i] * 100).toFixed(1)}%
               </div>
-              <div className="mt-2 h-2 w-full rounded bg-[#181d25]">
+              <div className="mt-2 h-2 w-full bg-[#E2DBD0]">
                 <div
-                  className="h-2 rounded bg-[#3b82f6]"
+                  className="h-2 bg-[#B85038]"
                   style={{ width: `${Math.round(weights[i] * 100)}%` }}
                 />
               </div>
@@ -128,7 +128,6 @@ export function AdvancedLabs({ activeId }: { activeId: string }) {
     );
   }
 
-  // transformer-arch
   const blocks = [
     {
       name: "1. Token Embeddings + Positional Encoding",
@@ -165,19 +164,19 @@ export function AdvancedLabs({ activeId }: { activeId: string }) {
             key={b.name}
             type="button"
             onClick={() => setActiveBlock(idx)}
-            className={`rounded-lg border px-3 py-2 text-xs ${
+            className={`border px-3 py-2 text-xs ${
               activeBlock === idx
-                ? "border-[#3b82f6] bg-[#3b82f6]/15 text-[#eceff4]"
-                : "border-[#242b36] bg-[#181d25] text-[#94a3b8]"
+                ? "border-[#1C1917] bg-[#1C1917] text-[#FAF7F2]"
+                : "border-[#E2DBD0] bg-[#FAF7F2] text-[#57534E]"
             }`}
           >
             {b.name}
           </button>
         ))}
       </div>
-      <div className="rounded-lg border border-[#242b36] bg-[#0b0d10] p-4">
-        <p className="font-mono text-xs text-[#10b981]">{blocks[activeBlock].shape}</p>
-        <p className="mt-2 text-sm text-[#cbd5e1]">{blocks[activeBlock].detail}</p>
+      <div className="border-l-2 border-[#B85038] bg-[#FAF7F2] p-5">
+        <p className="font-mono text-xs font-semibold text-[#3F624D]">{blocks[activeBlock].shape}</p>
+        <p className="mt-2 text-sm text-[#1C1917]">{blocks[activeBlock].detail}</p>
       </div>
     </div>
   );

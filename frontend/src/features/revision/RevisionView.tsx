@@ -14,7 +14,9 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
   const [learnerAnswer, setLearnerAnswer] = useState<string>("");
 
   const [newTopicId, setNewTopicId] = useState("scalars-vectors-matrices");
-  const [newType, setNewType] = useState<"recall" | "numerical" | "explain" | "mistake">("mistake");
+  const [newType, setNewType] = useState<"recall" | "numerical" | "explain" | "mistake">(
+    "mistake"
+  );
   const [newPrompt, setNewPrompt] = useState("");
   const [newGuidance, setNewGuidance] = useState("");
 
@@ -29,7 +31,10 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
     void loadQueue();
   }, []);
 
-  const handleRate = async (card: RevisionCard, rating: "again" | "hard" | "good" | "easy") => {
+  const handleRate = async (
+    card: RevisionCard,
+    rating: "again" | "hard" | "good" | "easy"
+  ) => {
     await api.reviewCard(card.id, rating, learnerAnswer);
     setShowAnswer(false);
     setLearnerAnswer("");
@@ -54,8 +59,8 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
 
   if (!queue) {
     return (
-      <div className="rounded-xl border border-[#242b36] bg-[#12161c] p-6 text-sm text-[#94a3b8]">
-        Loading FSRS spaced repetition queue...
+      <div className="py-12 font-editorial text-lg italic text-[#78716C]">
+        Preparing your study cards...
       </div>
     );
   }
@@ -63,46 +68,51 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
   const activeCard = queue.due_cards[0] ?? null;
 
   return (
-    <div className="space-y-6">
-      <header className="rounded-xl border border-[#242b36] bg-[#12161c] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="flex items-center gap-2 text-xl font-semibold text-[#eceff4]">
-              <RefreshCw className="h-5 w-5 text-[#3b82f6]" />
-              <span>Revision &amp; Long-Term Memory (FSRS)</span>
-            </h1>
-            <p className="mt-1 text-xs text-[#94a3b8]">
-              Adaptive intervals (1d → 3d → 7d → 14d → 30d+) adjust to how well you remember.
-            </p>
-          </div>
-          <div className="flex gap-3 font-mono text-xs">
-            <span className="rounded-lg border border-[#242b36] bg-[#181d25] px-3 py-2 text-[#f59e0b]">
-              Due today: {queue.due_count}
-            </span>
-            <span className="rounded-lg border border-[#242b36] bg-[#181d25] px-3 py-2 text-[#cbd5e1]">
-              Total cards: {queue.total_count}
-            </span>
-          </div>
+    <div className="space-y-10">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E2DBD0] pb-6">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#B85038]">
+            Spaced Recall · FSRS Memory System
+          </p>
+          <h1 className="mt-2 flex items-center gap-2.5 font-editorial text-3xl font-semibold text-[#1C1917]">
+            <RefreshCw className="h-5 w-5 text-[#B85038]" />
+            <span>Revision &amp; Long-Term Memory</span>
+          </h1>
+          <p className="mt-1 text-sm text-[#57534E]">
+            Intervals adapt (1d → 3d → 7d → 14d → 30d+) based on how clearly you recall each idea.
+          </p>
+        </div>
+
+        <div className="flex gap-4 font-mono text-xs">
+          <span className="border-b-2 border-[#B4691E] pb-1 text-[#B4691E]">
+            Due today: {queue.due_count}
+          </span>
+          <span className="border-b-2 border-[#E2DBD0] pb-1 text-[#57534E]">
+            Total cards: {queue.total_count}
+          </span>
         </div>
       </header>
 
-      {/* Active Review Card */}
-      <section className="rounded-xl border border-[#242b36] bg-[#12161c] p-6">
+      {/* Focused Centered Archival Index Card */}
+      <section className="mx-auto max-w-3xl border border-[#E2DBD0] bg-[#FFFFFF] p-6 sm:p-8 shadow-xs">
         {activeCard ? (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded bg-[#3b82f6]/15 px-2.5 py-1 font-medium text-[#60a5fa]">
-                {activeCard.topic_title}
-              </span>
-              <span className="rounded border border-[#242b36] bg-[#181d25] px-2.5 py-1 uppercase text-[#94a3b8]">
-                {activeCard.card_type}
-              </span>
-              <span className="font-mono text-[#64748b]">
-                Current interval: {activeCard.interval_days}d · Lapses: {activeCard.lapses}
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DBD0] pb-3 text-xs">
+              <div className="flex items-center gap-2.5">
+                <span className="font-semibold uppercase tracking-widest text-[#B85038]">
+                  {activeCard.topic_title}
+                </span>
+                <span className="text-[#A8A29E]">·</span>
+                <span className="font-mono uppercase text-[#78716C]">
+                  {activeCard.card_type}
+                </span>
+              </div>
+              <span className="font-mono text-[#78716C]">
+                Interval {activeCard.interval_days}d · Lapses {activeCard.lapses}
               </span>
             </div>
 
-            <p className="text-base font-medium leading-relaxed text-[#eceff4]">
+            <p className="font-editorial text-2xl font-medium leading-snug text-[#1C1917]">
               {activeCard.prompt}
             </p>
 
@@ -110,40 +120,42 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
               rows={3}
               value={learnerAnswer}
               onChange={(e) => setLearnerAnswer(e.target.value)}
-              placeholder="Write your recall answer or explanation here before revealing..."
-              className="w-full rounded-lg border border-[#242b36] bg-[#0b0d10] p-3 text-xs text-[#eceff4]"
+              placeholder="Write your recall answer in your own words before peeking..."
+              className="w-full border border-[#E2DBD0] bg-[#FAF7F2] p-3.5 text-sm text-[#1C1917] focus:border-[#B85038] focus:outline-none"
             />
 
             {!showAnswer ? (
               <button
                 type="button"
                 onClick={() => setShowAnswer(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#3b82f6] px-4 py-2 text-xs font-medium text-white hover:bg-[#2563eb]"
+                className="inline-flex items-center gap-2 bg-[#1C1917] px-5 py-2.5 text-xs font-medium text-[#FAF7F2] transition hover:bg-[#B85038]"
               >
                 <Eye className="h-3.5 w-3.5" />
                 <span>Show Ideal Explanation</span>
               </button>
             ) : (
-              <div className="space-y-4">
-                <div className="rounded-lg border border-[#10b981]/30 bg-[#10b981]/10 p-4 text-xs leading-relaxed text-[#eceff4]">
-                  <p className="font-semibold text-[#10b981]">Reference Answer</p>
-                  <p className="mt-1">{activeCard.guidance}</p>
+              <div className="space-y-5">
+                <div className="border-l-2 border-[#3F624D] bg-[#F2EDE4] p-4 text-sm leading-relaxed text-[#1C1917]">
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-[#3F624D]">
+                    Reference Answer
+                  </p>
+                  <p className="mt-1.5">{activeCard.guidance}</p>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2.5">
                   {(
                     [
-                      { id: "again", label: "Again", cls: "border-rose-500/40 text-rose-300" },
-                      { id: "hard", label: "Hard", cls: "border-amber-500/40 text-amber-300" },
-                      { id: "good", label: "Good", cls: "border-blue-500/40 text-blue-300" },
-                      { id: "easy", label: "Easy", cls: "border-emerald-500/40 text-emerald-300" },
+                      { id: "again", label: "Again", cls: "border-[#B85038] text-[#B85038]" },
+                      { id: "hard", label: "Hard", cls: "border-[#B4691E] text-[#B4691E]" },
+                      { id: "good", label: "Good", cls: "border-[#1C1917] text-[#1C1917]" },
+                      { id: "easy", label: "Easy", cls: "border-[#3F624D] text-[#3F624D]" },
                     ] as const
                   ).map((btn) => (
                     <button
                       key={btn.id}
                       type="button"
                       onClick={() => void handleRate(activeCard, btn.id)}
-                      className={`rounded-lg border bg-[#181d25] px-4 py-2 text-xs font-medium hover:bg-[#1f2631] ${btn.cls}`}
+                      className={`border bg-[#FAF7F2] px-4 py-2 text-xs font-semibold hover:bg-[#F2EDE4] ${btn.cls}`}
                     >
                       {btn.label} ({activeCard.previews[btn.id]}d)
                     </button>
@@ -153,24 +165,29 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
             )}
           </div>
         ) : (
-          <div className="text-sm text-[#94a3b8]">
-            You have no cards due right now! Study a lesson or add a mistake/recall card below to keep your memory sharp.
+          <div className="py-6 text-center">
+            <p className="font-editorial text-xl text-[#1C1917]">
+              Your recall desk is clear for today.
+            </p>
+            <p className="mt-1.5 text-xs text-[#57534E]">
+              Cards appear automatically as you complete lessons, or you can record a personal mistake card below.
+            </p>
           </div>
         )}
       </section>
 
-      {/* Add Custom Mistake / Recall Card + Upcoming List */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="min-w-0 rounded-xl border border-[#242b36] bg-[#12161c] p-6">
-          <h2 className="text-base font-semibold text-[#eceff4]">
-            Save a Mistake or Recall Question
+      {/* Bottom Split: Save Custom Card + Scheduled Index */}
+      <div className="grid gap-10 border-t border-[#E2DBD0] pt-8 lg:grid-cols-2">
+        <section className="min-w-0">
+          <h2 className="font-editorial text-xl font-semibold text-[#1C1917]">
+            Save a Mistake or Recall Note
           </h2>
           <form onSubmit={(e) => void handleAddCustom(e)} className="mt-4 space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <select
                 value={newTopicId}
                 onChange={(e) => setNewTopicId(e.target.value)}
-                className="w-full min-w-0 max-w-full rounded-lg border border-[#242b36] bg-[#0b0d10] px-3 py-2 text-xs text-[#eceff4]"
+                className="w-full min-w-0 max-w-full border-b border-[#CFC5B6] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1C1917]"
               >
                 {allTopics.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -185,7 +202,7 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
                     e.target.value as "recall" | "numerical" | "explain" | "mistake"
                   )
                 }
-                className="w-full min-w-0 max-w-full rounded-lg border border-[#242b36] bg-[#0b0d10] px-3 py-2 text-xs text-[#eceff4]"
+                className="w-full min-w-0 max-w-full border-b border-[#CFC5B6] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1C1917]"
               >
                 <option value="mistake">Previous Mistake</option>
                 <option value="recall">Quick Recall</option>
@@ -199,7 +216,7 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
               placeholder="Question prompt..."
               value={newPrompt}
               onChange={(e) => setNewPrompt(e.target.value)}
-              className="w-full rounded-lg border border-[#242b36] bg-[#0b0d10] px-3 py-2 text-xs text-[#eceff4]"
+              className="w-full border-b border-[#CFC5B6] bg-[#FFFFFF] px-3 py-2 text-xs text-[#1C1917] focus:border-[#B85038] focus:outline-none"
             />
             <textarea
               rows={2}
@@ -207,11 +224,11 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
               placeholder="Simple explanation to remember..."
               value={newGuidance}
               onChange={(e) => setNewGuidance(e.target.value)}
-              className="w-full rounded-lg border border-[#242b36] bg-[#0b0d10] p-3 text-xs text-[#eceff4]"
+              className="w-full border border-[#E2DBD0] bg-[#FFFFFF] p-3 text-xs text-[#1C1917] focus:border-[#B85038] focus:outline-none"
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#3b82f6] px-4 py-2 text-xs font-medium text-white hover:bg-[#2563eb]"
+              className="inline-flex items-center gap-1.5 bg-[#1C1917] px-4 py-2 text-xs font-medium text-[#FAF7F2] hover:bg-[#B85038]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add Revision Card</span>
@@ -219,24 +236,26 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
           </form>
         </section>
 
-        <section className="min-w-0 rounded-xl border border-[#242b36] bg-[#12161c] p-6">
-          <h2 className="text-base font-semibold text-[#eceff4]">Scheduled Cards</h2>
+        <section className="min-w-0">
+          <h2 className="font-editorial text-xl font-semibold text-[#1C1917]">
+            Scheduled Cards
+          </h2>
           {queue.all_cards.length === 0 ? (
-            <p className="mt-3 text-xs text-[#94a3b8]">No cards scheduled yet.</p>
+            <p className="mt-3 text-xs text-[#78716C]">No cards scheduled yet.</p>
           ) : (
-            <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">
+            <ul className="mt-4 max-h-64 divide-y divide-[#E2DBD0] overflow-y-auto border-y border-[#E2DBD0]">
               {queue.all_cards.map((c) => (
                 <li
                   key={c.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-[#242b36] bg-[#181d25] px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-3 py-2.5 text-xs"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-[#eceff4]">{c.prompt}</p>
-                    <p className="text-[11px] text-[#94a3b8]">
+                    <p className="truncate font-medium text-[#1C1917]">{c.prompt}</p>
+                    <p className="text-[11px] text-[#78716C]">
                       {c.topic_title} · {c.card_type}
                     </p>
                   </div>
-                  <span className="shrink-0 font-mono text-[11px] text-[#94a3b8]">
+                  <span className="shrink-0 font-mono text-[11px] text-[#78716C]">
                     Due {c.due_date}
                   </span>
                 </li>
