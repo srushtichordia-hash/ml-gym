@@ -14,6 +14,8 @@ from app.db import get_conn, init_db, utc_now_iso
 from app.models import (
     IntuitionSubmitRequest,
     MasteryCheckRequest,
+    MentorInteractRequest,
+    MentorResetRequest,
     NumericalSubmitRequest,
     ProblemPrepSaveRequest,
     RevisionCreateRequest,
@@ -33,6 +35,7 @@ from app.services.lessons import (
     mark_lesson_step_completed,
 )
 from app.services.mastery import build_curriculum_payload, compute_topic_statuses, record_topic_open
+from app.services.mentor import get_or_create_thread, interact_with_mentor, reset_mentor_thread
 from app.services.planner import get_or_create_today_plan, toggle_study_block
 from app.services.prep import get_problem_prep, save_problem_prep
 from app.services.tracker import create_tracked_problem, list_tracked_problems, update_tracked_problem
@@ -173,6 +176,41 @@ def get_dashboard() -> dict[str, Any]:
 
         today_plan = get_or_create_today_plan(conn)
 
+        recommendations = []
+        if due_revision_rows:
+            recommendations.append(
+                {
+                    "type": "revision",
+                    "message": f"You have {len(due_revision_rows)} revision card(s) due today. Review them before starting new topics.",
+                    "action_tab": "revision",
+                }
+            )
+        reconstruct_rows = conn.execute(
+            """
+            SELECT title FROM tensortonic_problems
+            WHERE status = 'completed' AND used_solution = 1 AND independently_reconstructed = 0
+            LIMIT 1
+            """
+        ).fetchall()
+        if reconstruct_rows:
+            recommendations.append(
+                {
+                    "type": "reconstruct",
+                    "message": f"Try rebuilding '{reconstruct_rows[0]['title']}' from scratch without looking at the solution.",
+                    "action_tab": "prep-tracker",
+                }
+            )
+        if low_confidence_rows:
+            low_id = low_confidence_rows[0]["topic_id"]
+            low_title = TOPIC_MAP[low_id].title if low_id in TOPIC_MAP else low_id
+            recommendations.append(
+                {
+                    "type": "simplify",
+                    "message": f"You rated '{low_title}' low confidence. Try the Visual Lab or ask the Socratic Mentor to explain it more simply.",
+                    "action_tab": "visual-lab",
+                }
+            )
+
         return {
             "current_stage": {
                 "id": active_stage.id,
@@ -205,6 +243,7 @@ def get_dashboard() -> dict[str, Any]:
                 for r in upcoming_rows
             ],
             "today_plan": today_plan,
+            "recommendations": recommendations,
         }
 
 
@@ -421,3 +460,33 @@ def add_revision_card(payload: RevisionCreateRequest) -> dict[str, Any]:
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/mentor/thread")
+def get_mentor_thread(topic_id: str) -> dict[str, Any]:
+    """Get active Socratic Mentor conversation thread for a topic."""
+    with get_conn() as conn:
+        try:
+            return get_or_create_thread(conn, topic_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/mentor/interact")
+def post_mentor_interact(payload: MentorInteractRequest) -> dict[str, Any]:
+    """Ask a question, request next hint (1-5), simplify explanation, or review text."""
+    with get_conn() as conn:
+        try:
+            return interact_with_mentor(conn, payload.topic_id, payload.action, payload.message)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/mentor/reset")
+def post_mentor_reset(payload: MentorResetRequest) -> dict[str, Any]:
+    """Reset Socratic Mentor thread back to Hint 1."""
+    with get_conn() as conn:
+        try:
+            return reset_mentor_thread(conn, payload.topic_id)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc

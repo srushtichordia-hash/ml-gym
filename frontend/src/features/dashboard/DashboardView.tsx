@@ -78,6 +78,35 @@ export function DashboardView({
         </div>
       </section>
 
+      {/* Adaptive Recommendations (Only from real learner activity) */}
+      {dashboard.recommendations && dashboard.recommendations.length > 0 && (
+        <section
+          aria-label="Adaptive Next Steps"
+          className="rounded-xl border border-[#f59e0b]/30 bg-[#f59e0b]/10 p-4"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#fbbf24]">
+            Recommended Focus Based on Your Practice
+          </p>
+          <ul className="mt-2 space-y-2">
+            {dashboard.recommendations.map((rec) => (
+              <li
+                key={rec.message}
+                className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#eceff4]"
+              >
+                <span>{rec.message}</span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(rec.action_tab)}
+                  className="rounded-md border border-[#f59e0b]/40 bg-[#12161c] px-2.5 py-1 text-[11px] font-medium text-[#fbbf24] hover:bg-[#181d25]"
+                >
+                  Go Now
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Real Activity Stats */}
       <section aria-label="Real Learning Progress" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <StatCard

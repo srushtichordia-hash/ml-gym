@@ -4,6 +4,7 @@ import type {
   LearnerSettings,
   LessonDetailResponse,
   MasteryStatus,
+  MentorThreadResponse,
   ProblemPrepResponse,
   RevisionCard,
   RevisionQueueResponse,
@@ -158,5 +159,21 @@ export const api = {
     request<RevisionCard>("/api/revision/cards", {
       method: "POST",
       body: JSON.stringify(payload),
+    }),
+  getMentorThread: (topicId: string) =>
+    request<MentorThreadResponse>(`/api/mentor/thread?topic_id=${encodeURIComponent(topicId)}`),
+  interactMentor: (
+    topicId: string,
+    action: "ask" | "next_hint" | "simpler" | "extra_exercise" | "review_text",
+    message: string
+  ) =>
+    request<MentorThreadResponse>("/api/mentor/interact", {
+      method: "POST",
+      body: JSON.stringify({ topic_id: topicId, action, message }),
+    }),
+  resetMentor: (topicId: string) =>
+    request<MentorThreadResponse>("/api/mentor/reset", {
+      method: "POST",
+      body: JSON.stringify({ topic_id: topicId }),
     }),
 };

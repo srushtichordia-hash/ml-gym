@@ -82,6 +82,11 @@ export interface DashboardData {
   weekly_progress: WeeklyDay[];
   upcoming_revisions: UpcomingRevisionItem[];
   today_plan: TodayPlan;
+  recommendations?: {
+    type: string;
+    message: string;
+    action_tab: NavTab;
+  }[];
 }
 
 export interface TopicNode {
@@ -256,4 +261,25 @@ export interface RevisionQueueResponse {
   total_count: number;
   due_cards: RevisionCard[];
   all_cards: RevisionCard[];
+}
+
+export interface MentorMessage {
+  id: number;
+  thread_id: number;
+  role: "learner" | "mentor";
+  hint_level: number;
+  content: string;
+  provider_used: string;
+  created_at: string;
+}
+
+export interface MentorThreadResponse {
+  thread: {
+    id: number;
+    topic_id: string;
+    current_hint_level: number;
+    simpler_depth: number;
+  };
+  hint_label: string;
+  messages: MentorMessage[];
 }

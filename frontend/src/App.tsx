@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CurriculumView } from "./features/curriculum/CurriculumView";
 import { DashboardView } from "./features/dashboard/DashboardView";
 import { LessonView } from "./features/intuition/LessonView";
+import { MentorDrawer } from "./features/mentor/MentorDrawer";
 import { ProblemPrepView } from "./features/problem-prep/ProblemPrepView";
 import { RevisionView } from "./features/revision/RevisionView";
 import { TrackerView } from "./features/tracker/TrackerView";
@@ -36,6 +37,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [mentorOpen, setMentorOpen] = useState<boolean>(false);
+  const [mentorPrompt, setMentorPrompt] = useState<string | null>(null);
 
   const refreshAll = useCallback(async () => {
     try {
@@ -200,7 +202,10 @@ export function App() {
                       if (expId) setVisualExpId(expId);
                       setActiveTab(tab);
                     }}
-                    onAskMentor={() => setMentorOpen(true)}
+                    onAskMentor={(prompt) => {
+                      setMentorPrompt(prompt);
+                      setMentorOpen(true);
+                    }}
                   />
                 )}
 
@@ -224,24 +229,12 @@ export function App() {
         </div>
       </div>
 
-      {mentorOpen && (
-        <aside className="fixed bottom-4 right-4 z-50 w-80 rounded-xl border border-[#242b36] bg-[#12161c] p-4 shadow-2xl">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[#eceff4]">Socratic Mentor</h3>
-            <button
-              type="button"
-              onClick={() => setMentorOpen(false)}
-              className="text-xs text-[#94a3b8] hover:text-[#eceff4]"
-            >
-              Close
-            </button>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-[#94a3b8]">
-            The full 5-level progressive hint ladder and &ldquo;Explain this more simply&rdquo;
-            mentor arrives in Milestone 5.
-          </p>
-        </aside>
-      )}
+      <MentorDrawer
+        topicId={activeTopicId}
+        open={mentorOpen}
+        initialPrompt={mentorPrompt}
+        onClose={() => setMentorOpen(false)}
+      />
     </div>
   );
 }
