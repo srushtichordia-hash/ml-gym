@@ -11,6 +11,8 @@ import { useCallback, useEffect, useState } from "react";
 import { CurriculumView } from "./features/curriculum/CurriculumView";
 import { DashboardView } from "./features/dashboard/DashboardView";
 import { LessonView } from "./features/intuition/LessonView";
+import { ProblemPrepView } from "./features/problem-prep/ProblemPrepView";
+import { VisualLabView } from "./features/visual-lab/VisualLabView";
 import { api } from "./lib/api";
 import type { CurriculumData, DashboardData, NavTab } from "./types/mlgym";
 
@@ -28,6 +30,7 @@ export function App() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [curriculum, setCurriculum] = useState<CurriculumData | null>(null);
   const [activeTopicId, setActiveTopicId] = useState<string>("scalars-vectors-matrices");
+  const [visualExpId, setVisualExpId] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [mentorOpen, setMentorOpen] = useState<boolean>(false);
@@ -191,23 +194,20 @@ export function App() {
                   <LessonView
                     topicId={activeTopicId}
                     onRefreshApp={refreshAll}
-                    onNavigate={(tab) => setActiveTab(tab)}
+                    onNavigate={(tab, expId) => {
+                      if (expId) setVisualExpId(expId);
+                      setActiveTab(tab);
+                    }}
                     onAskMentor={() => setMentorOpen(true)}
                   />
                 )}
 
                 {activeTab === "visual-lab" && (
-                  <ModulePlaceholderNotice
-                    title="Interactive Visual Lab"
-                    description="Milestone 3 will load live interactive vector, matrix, regression, gradient descent, neural network, and attention experiments."
-                  />
+                  <VisualLabView initialExperimentId={visualExpId} />
                 )}
 
                 {activeTab === "prep-tracker" && (
-                  <ModulePlaceholderNotice
-                    title="Problem Prep & TensorTonic Tracker"
-                    description="Milestone 3 and 4 will load the 10-question decomposition builder and external TensorTonic practice log."
-                  />
+                  <ProblemPrepView topicId={activeTopicId} onRefreshApp={refreshAll} />
                 )}
 
                 {activeTab === "revision" && (

@@ -30,3 +30,8 @@ class IntuitionSubmitRequest(BaseModel):
 class MasteryCheckRequest(BaseModel):
     confidence_rating: int = Field(ge=1, le=5)
     own_words_summary: str = Field(min_length=1)
+
+
+class ProblemPrepSaveRequest(BaseModel):
+    answers: dict[str, str]
+    pseudocode: str = ""
