@@ -1,26 +1,42 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --bg-canvas: #0b0d10;
-  --bg-surface: #12161c;
-  --bg-surface-2: #181d25;
-  --border-subtle: #242b36;
-  --text-primary: #eceff4;
-  --text-muted: #94a3b8;
-  --accent: #3b82f6;
-  --success: #10b981;
-  --warning: #f59e0b;
+  color-scheme: light;
+  --paper-ivory: #faf7f2;
+  --paper-parchment: #f2ede4;
+  --paper-vellum: #ffffff;
+  --rule-hairline: #e2dbd0;
+  --rule-strong: #cfc5b6;
+  --ink-primary: #1c1917;
+  --ink-secondary: #57534e;
+  --ink-muted: #78716c;
+  --accent-terracotta: #b85038;
+  --accent-terracotta-hover: #9c3f2a;
+  --accent-sage: #3f624d;
+  --accent-ochre: #b4691e;
 }
 
 body {
-  background-color: var(--bg-canvas);
-  color: var(--text-primary);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--paper-ivory);
+  color: var(--ink-primary);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6;
+}
+
+.font-editorial {
+  font-family: "Newsreader", Georgia, "Iowan Old Style", "Palatino Linotype", "Book Antiqua", serif;
 }
 
 code,
 pre,
 .font-mono {
-  font-family: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.graph-paper {
+  background-color: #ffffff;
+  background-size: 20px 20px;
+  background-image:
+    linear-gradient(to right, rgba(28, 25, 23, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(28, 25, 23, 0.05) 1px, transparent 1px);
 }

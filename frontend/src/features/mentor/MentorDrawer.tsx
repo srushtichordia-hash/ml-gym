@@ -63,15 +63,15 @@ export function MentorDrawer({
   return (
     <aside
       aria-label="Socratic AI Mentor"
-      className="fixed bottom-4 right-4 z-50 flex max-h-[82vh] w-[min(94vw,26rem)] flex-col rounded-xl border border-[#242b36] bg-[#12161c] shadow-2xl"
+      className="fixed inset-y-0 right-0 z-50 flex w-[min(100vw,28rem)] flex-col border-l border-[#E2DBD0] bg-[#FAF7F2] shadow-2xl"
     >
-      <div className="flex items-center justify-between border-b border-[#242b36] px-4 py-3">
+      <div className="flex items-center justify-between border-b border-[#E2DBD0] bg-[#F2EDE4] px-5 py-4">
         <div>
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-[#eceff4]">
-            <Sparkles className="h-4 w-4 text-[#3b82f6]" />
+          <h3 className="flex items-center gap-2 font-editorial text-lg font-semibold text-[#1C1917]">
+            <Sparkles className="h-4 w-4 text-[#B85038]" />
             <span>Socratic Mentor</span>
           </h3>
-          <p className="text-[11px] text-[#94a3b8]">
+          <p className="font-mono text-[11px] text-[#57534E]">
             {threadData?.hint_label ?? "HINT 1 — Guiding Question"}
           </p>
         </div>
@@ -79,8 +79,8 @@ export function MentorDrawer({
           <button
             type="button"
             onClick={() => void handleReset()}
-            title="Start fresh thread"
-            className="rounded p-1 text-[#94a3b8] hover:bg-[#181d25] hover:text-[#eceff4]"
+            title="Start fresh conversation"
+            className="p-1.5 text-[#57534E] hover:text-[#1C1917]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
@@ -88,20 +88,20 @@ export function MentorDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close Mentor"
-            className="rounded p-1 text-[#94a3b8] hover:bg-[#181d25] hover:text-[#eceff4]"
+            className="p-1.5 text-[#57534E] hover:text-[#1C1917]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Quick Pedagogical Actions */}
-      <div className="flex flex-wrap gap-1.5 border-b border-[#242b36] bg-[#101318] px-3 py-2">
+      {/* Tutor Actions */}
+      <div className="flex flex-wrap gap-2 border-b border-[#E2DBD0] bg-[#FAF7F2] px-5 py-3">
         <button
           type="button"
           disabled={busy}
           onClick={() => void sendAction("next_hint")}
-          className="rounded-md bg-[#3b82f6] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#2563eb] disabled:opacity-50"
+          className="bg-[#B85038] px-3 py-1.5 text-[11px] font-medium text-white hover:bg-[#9C3F2A] disabled:opacity-50"
         >
           Next Hint (Level {threadData?.thread.current_hint_level ?? 1}/5)
         </button>
@@ -109,32 +109,35 @@ export function MentorDrawer({
           type="button"
           disabled={busy}
           onClick={() => void sendAction("simpler")}
-          className="inline-flex items-center gap-1 rounded-md border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-2.5 py-1 text-[11px] font-medium text-[#fbbf24] hover:bg-[#f59e0b]/20 disabled:opacity-50"
+          className="inline-flex items-center gap-1 border border-[#B4691E]/50 bg-[#F2EDE4] px-3 py-1.5 text-[11px] font-medium text-[#1C1917] hover:border-[#B4691E] disabled:opacity-50"
         >
-          <HelpCircle className="h-3 w-3" />
+          <HelpCircle className="h-3 w-3 text-[#B4691E]" />
           <span>Explain this more simply</span>
         </button>
         <button
           type="button"
           disabled={busy}
           onClick={() => void sendAction("extra_exercise")}
-          className="rounded-md border border-[#242b36] bg-[#181d25] px-2.5 py-1 text-[11px] text-[#cbd5e1] hover:text-white disabled:opacity-50"
+          className="border border-[#CFC5B6] bg-[#FFFFFF] px-3 py-1.5 text-[11px] text-[#57534E] hover:text-[#1C1917] disabled:opacity-50"
         >
           More Numbers Practice
         </button>
       </div>
 
-      {/* Conversation */}
-      <div className="flex-1 space-y-3 overflow-y-auto p-4">
+      {/* Calm Tutor Margin Notes */}
+      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
         {threadData?.messages.map((m) => (
           <div
             key={m.id}
-            className={`rounded-lg p-3 text-xs leading-relaxed whitespace-pre-line ${
+            className={`whitespace-pre-line p-3.5 text-xs leading-relaxed ${
               m.role === "learner"
-                ? "ml-6 border border-[#3b82f6]/30 bg-[#3b82f6]/10 text-[#eceff4]"
-                : "mr-4 border border-[#242b36] bg-[#181d25] text-[#cbd5e1]"
+                ? "ml-6 border-l-2 border-[#B85038] bg-[#FFFFFF] text-[#1C1917]"
+                : "mr-2 border-l-2 border-[#3F624D] bg-[#F2EDE4] text-[#1C1917]"
             }`}
           >
+            <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-[#78716C]">
+              {m.role === "learner" ? "You" : "Tutor"}
+            </span>
             {m.content}
           </div>
         ))}
@@ -146,28 +149,28 @@ export function MentorDrawer({
           e.preventDefault();
           if (input.trim()) void sendAction("ask", input.trim());
         }}
-        className="border-t border-[#242b36] p-3 space-y-2"
+        className="space-y-2.5 border-t border-[#E2DBD0] bg-[#FFFFFF] p-4"
       >
         <textarea
           rows={2}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask a simple question or paste your pseudocode / explanation..."
-          className="w-full rounded-lg border border-[#242b36] bg-[#0b0d10] p-2 text-xs text-[#eceff4]"
+          className="w-full border border-[#E2DBD0] bg-[#FAF7F2] p-2.5 text-xs text-[#1C1917] focus:border-[#B85038] focus:outline-none"
         />
-        <div className="flex justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             disabled={busy || !input.trim()}
             onClick={() => void sendAction("review_text", input.trim())}
-            className="rounded-lg border border-[#242b36] bg-[#181d25] px-3 py-1.5 text-[11px] font-medium text-[#10b981] disabled:opacity-40"
+            className="border border-[#3F624D]/40 bg-[#FAF7F2] px-3 py-1.5 text-[11px] font-medium text-[#3F624D] hover:bg-[#F2EDE4] disabled:opacity-40"
           >
-            Review My Explanation / Steps
+            Review My Steps
           </button>
           <button
             type="submit"
             disabled={busy || !input.trim()}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#3b82f6] px-3 py-1.5 text-[11px] font-medium text-white disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 bg-[#1C1917] px-3.5 py-1.5 text-[11px] font-medium text-[#FAF7F2] hover:bg-[#B85038] disabled:opacity-40"
           >
             <Send className="h-3 w-3" />
             <span>Ask</span>

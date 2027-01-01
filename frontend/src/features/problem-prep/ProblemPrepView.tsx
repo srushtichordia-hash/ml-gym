@@ -1,4 +1,4 @@
-import { CheckCircle2, ExternalLink, Lightbulb } from "lucide-react";
+import { Check, ExternalLink, Lightbulb } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import type { ProblemPrepResponse } from "../../types/mlgym";
@@ -7,6 +7,24 @@ interface ProblemPrepViewProps {
   topicId: string;
   onRefreshApp: () => Promise<void>;
 }
+
+const PHASES = [
+  {
+    title: "Phase I · Understand the Problem",
+    subtitle: "Clarify what goes in, what comes out, and the math idea behind it.",
+    questionIds: ["q1", "q2", "q3", "q4"],
+  },
+  {
+    title: "Phase II · Trace by Hand",
+    subtitle: "Solve a tiny example manually before thinking about syntax.",
+    questionIds: ["q5", "q6", "q7"],
+  },
+  {
+    title: "Phase III · Anticipate Edge Cases",
+    subtitle: "Catch empty inputs, shape mismatches, and division by zero early.",
+    questionIds: ["q8", "q9"],
+  },
+];
 
 export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps) {
   const [prep, setPrep] = useState<ProblemPrepResponse | null>(null);
@@ -37,11 +55,13 @@ export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps)
 
   if (!prep) {
     return (
-      <div className="rounded-xl border border-[#242b36] bg-[#12161c] p-6 text-sm text-[#94a3b8]">
-        Loading Problem-Solving Intuition Builder...
+      <div className="py-8 font-editorial text-base italic text-[#78716C]">
+        Opening thinking notebook...
       </div>
     );
   }
+
+  const questionMap = Object.fromEntries(prep.questions.map((q) => [q.id, q.label]));
 
   const handleSave = async () => {
     setStatusMsg(null);
@@ -49,110 +69,134 @@ export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps)
     setPrep(saved);
     setStatusMsg(
       saved.completed
-        ? "Problem decomposition complete! You are ready to write the real code on TensorTonic."
-        : "Saved draft. Fill at least 6 guiding questions and write 15+ characters of pseudocode to mark prep complete."
+        ? "Problem decomposition complete. You are ready to write the real code on TensorTonic."
+        : "Draft saved. Fill at least 6 guiding prompts and write 15+ characters of pseudocode to mark prep complete."
     );
     await onRefreshApp();
   };
 
   return (
-    <div className="space-y-6">
-      <header className="rounded-xl border border-[#242b36] bg-[#12161c] p-6">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-[#10b981]">
-              Problem-Solving Intuition Builder
-            </p>
-            <h1 className="mt-1 text-xl font-semibold text-[#eceff4]">
-              Think Before You Code: {prep.topic_title}
-            </h1>
-            <p className="mt-1 text-xs text-[#94a3b8]">
-              Break the problem down in plain English before opening TensorTonic.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {prep.completed && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-[#10b981]/15 px-2.5 py-1 text-xs font-medium text-[#10b981]">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Prep Complete
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowHints((s) => !s)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#242b36] bg-[#181d25] px-3 py-2 text-xs text-[#eceff4]"
-            >
-              <Lightbulb className="h-3.5 w-3.5 text-[#f59e0b]" />
-              <span>{showHints ? "Hide Edge-Case Clues" : "Need Edge-Case Clues?"}</span>
-            </button>
-            <a
-              href={prep.tensortonic_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#3b82f6] px-3 py-2 text-xs font-medium text-white hover:bg-[#2563eb]"
-            >
-              <span>Open on TensorTonic</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-          </div>
+    <div className="space-y-8">
+      <header className="flex flex-col gap-4 border-b border-[#E2DBD0] pb-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[#B85038]">
+            Thinking Notebook · Problem Preparation
+          </p>
+          <h1 className="mt-2 font-editorial text-3xl font-semibold text-[#1C1917]">
+            Talk Through &ldquo;{prep.topic_title}&rdquo; Before Coding
+          </h1>
+          <p className="mt-1.5 text-sm text-[#57534E]">
+            Explain the problem in plain English first so TensorTonic implementation feels natural.
+          </p>
         </div>
 
-        {showHints && (
-          <div className="mt-4 rounded-lg border border-[#f59e0b]/30 bg-[#f59e0b]/10 p-4 text-xs text-[#eceff4]">
-            <p className="font-semibold text-[#f59e0b]">Tiny Example &amp; Edge Cases</p>
-            <p className="mt-1 font-mono">{prep.guidance.tiny_example}</p>
-            <ul className="mt-2 list-disc space-y-1 pl-4 text-[#cbd5e1]">
-              {prep.guidance.edge_cases.map((ec) => (
-                <li key={ec}>{ec}</li>
-              ))}
-            </ul>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {prep.completed && (
+            <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#3F624D]">
+              <Check className="h-3.5 w-3.5" />
+              Prep Complete
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowHints((s) => !s)}
+            className="inline-flex items-center gap-1.5 border border-[#CFC5B6] bg-[#F2EDE4] px-3 py-2 text-xs font-medium text-[#1C1917] hover:border-[#B4691E]"
+          >
+            <Lightbulb className="h-3.5 w-3.5 text-[#B4691E]" />
+            <span>{showHints ? "Hide Edge-Case Clues" : "Need Edge-Case Clues?"}</span>
+          </button>
+          <a
+            href={prep.tensortonic_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 bg-[#1C1917] px-3.5 py-2 text-xs font-medium text-[#FAF7F2] hover:bg-[#B85038]"
+          >
+            <span>Open on TensorTonic</span>
+            <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
       </header>
 
-      <section className="rounded-xl border border-[#242b36] bg-[#12161c] p-6">
-        <div className="grid gap-4 md:grid-cols-2">
-          {prep.questions.slice(0, 9).map((q) => (
-            <label key={q.id} className="block">
-              <span className="text-xs font-medium text-[#eceff4]">{q.label}</span>
-              <textarea
-                rows={2}
-                value={answers[q.id] ?? ""}
-                onChange={(e) =>
-                  setAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
-                }
-                placeholder="Write a short, clear note..."
-                className="mt-1.5 w-full rounded-lg border border-[#242b36] bg-[#0b0d10] p-2.5 text-xs text-[#eceff4]"
-              />
-            </label>
+      {showHints && (
+        <aside className="border-l-2 border-[#B4691E] bg-[#F2EDE4] p-5 text-xs text-[#1C1917]">
+          <p className="font-semibold uppercase tracking-widest text-[#B4691E]">
+            Tiny Example &amp; Edge Cases
+          </p>
+          <p className="mt-2 font-mono">{prep.guidance.tiny_example}</p>
+          <ul className="mt-2 list-disc space-y-1 pl-4 text-[#57534E]">
+            {prep.guidance.edge_cases.map((ec) => (
+              <li key={ec}>{ec}</li>
+            ))}
+          </ul>
+        </aside>
+      )}
+
+      {/* Conversational Three-Phase Notebook */}
+      <div className="grid gap-10 lg:grid-cols-12">
+        <div className="space-y-8 lg:col-span-7">
+          {PHASES.map((phase) => (
+            <section key={phase.title} className="space-y-4">
+              <div className="border-b border-[#E2DBD0] pb-2">
+                <h2 className="font-editorial text-xl font-semibold text-[#1C1917]">
+                  {phase.title}
+                </h2>
+                <p className="text-xs text-[#78716C]">{phase.subtitle}</p>
+              </div>
+
+              <div className="space-y-4">
+                {phase.questionIds.map((qid) => (
+                  <label key={qid} className="block">
+                    <span className="text-xs font-medium text-[#1C1917]">
+                      {questionMap[qid] ?? qid}
+                    </span>
+                    <textarea
+                      rows={2}
+                      value={answers[qid] ?? ""}
+                      onChange={(e) =>
+                        setAnswers((prev) => ({ ...prev, [qid]: e.target.value }))
+                      }
+                      placeholder="Jot down a brief, clear note..."
+                      className="mt-1 w-full border-b border-[#CFC5B6] bg-transparent py-1.5 text-sm text-[#1C1917] placeholder:text-[#A8A29E] focus:border-[#B85038] focus:outline-none"
+                    />
+                  </label>
+                ))}
+              </div>
+            </section>
           ))}
         </div>
 
-        <label className="mt-4 block">
-          <span className="text-xs font-medium text-[#eceff4]">
-            {prep.questions[9].label}
-          </span>
-          <textarea
-            rows={5}
-            value={pseudocode}
-            onChange={(e) => setPseudocode(e.target.value)}
-            placeholder={"1. Check lengths match\n2. Start total = 0\n3. Loop over each index..."}
-            className="mt-1.5 w-full rounded-lg border border-[#242b36] bg-[#0b0d10] p-3 font-mono text-xs text-[#eceff4]"
-          />
-        </label>
+        {/* Plain-English Pseudocode Sheet */}
+        <div className="lg:col-span-5">
+          <div className="border border-[#E2DBD0] bg-[#FFFFFF] p-6">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#B85038]">
+              Step 10 · Pseudocode Sketch
+            </p>
+            <p className="mt-1 text-xs text-[#57534E]">
+              {questionMap["q10"] ?? "Write your pseudocode (in plain English, before coding)."}
+            </p>
+            <textarea
+              rows={11}
+              value={pseudocode}
+              onChange={(e) => setPseudocode(e.target.value)}
+              placeholder={"1. Check lengths match\n2. Start total = 0\n3. Loop over each index...\n4. Return total"}
+              className="mt-4 w-full border border-[#E2DBD0] bg-[#FAF7F2] p-4 font-mono text-xs leading-relaxed text-[#1C1917] focus:border-[#B85038] focus:outline-none"
+            />
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => void handleSave()}
-            className="rounded-lg bg-[#10b981] px-4 py-2 text-xs font-medium text-[#06130e] hover:bg-[#34d399]"
-          >
-            Save Problem Preparation
-          </button>
-          {statusMsg && <p className="text-xs text-[#cbd5e1]">{statusMsg}</p>}
+            <div className="mt-4 space-y-3">
+              <button
+                type="button"
+                onClick={() => void handleSave()}
+                className="w-full bg-[#3F624D] px-4 py-2.5 text-xs font-medium text-white transition hover:bg-[#314e3d]"
+              >
+                Save Problem Preparation
+              </button>
+              {statusMsg && (
+                <p className="text-xs leading-relaxed text-[#3F624D]">{statusMsg}</p>
+              )}
+            </div>
+          </div>
         </div>
-      </section>
+      </div>
     </div>
   );
 }
