@@ -16,10 +16,15 @@ from app.models import (
     MasteryCheckRequest,
     NumericalSubmitRequest,
     ProblemPrepSaveRequest,
+    RevisionCreateRequest,
+    RevisionReviewRequest,
     SettingsUpdate,
     StepCompleteRequest,
     ToggleBlockRequest,
+    TrackerCreateRequest,
+    TrackerUpdateRequest,
 )
+from app.services.fsrs import create_custom_revision_card, get_revision_queue, review_revision_card
 from app.services.lessons import (
     complete_mastery_check,
     get_lesson_detail,
@@ -30,6 +35,7 @@ from app.services.lessons import (
 from app.services.mastery import build_curriculum_payload, compute_topic_statuses, record_topic_open
 from app.services.planner import get_or_create_today_plan, toggle_study_block
 from app.services.prep import get_problem_prep, save_problem_prep
+from app.services.tracker import create_tracked_problem, list_tracked_problems, update_tracked_problem
 
 
 @asynccontextmanager
@@ -350,3 +356,68 @@ def put_prep(topic_id: str, payload: ProblemPrepSaveRequest) -> dict[str, Any]:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except PermissionError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.get("/api/tracker/problems")
+def get_tracker_problems() -> dict[str, Any]:
+    """List all TensorTonic practice tracker records."""
+    with get_conn() as conn:
+        return list_tracked_problems(conn)
+
+
+@app.post("/api/tracker/problems")
+def add_tracker_problem(payload: TrackerCreateRequest) -> dict[str, Any]:
+    """Add a TensorTonic problem link associated with a curriculum topic."""
+    with get_conn() as conn:
+        try:
+            return create_tracked_problem(
+                conn,
+                payload.topic_id,
+                payload.title,
+                payload.url,
+                payload.difficulty_rating,
+                payload.assign_today,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.patch("/api/tracker/problems/{problem_id}")
+def patch_tracker_problem(problem_id: int, payload: TrackerUpdateRequest) -> dict[str, Any]:
+    """Update status, attempts, hints/solution flags, reconstruction, or notes."""
+    with get_conn() as conn:
+        try:
+            return update_tracked_problem(
+                conn, problem_id, payload.model_dump(exclude_none=True)
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/revision/queue")
+def get_revision() -> dict[str, Any]:
+    """Return FSRS spaced-repetition queue."""
+    with get_conn() as conn:
+        return get_revision_queue(conn)
+
+
+@app.post("/api/revision/cards/{card_id}/review")
+def submit_card_review(card_id: str, payload: RevisionReviewRequest) -> dict[str, Any]:
+    """Submit a review rating for a revision card."""
+    with get_conn() as conn:
+        try:
+            return review_revision_card(conn, card_id, payload.rating, payload.learner_answer)
+        except ValueError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/api/revision/cards")
+def add_revision_card(payload: RevisionCreateRequest) -> dict[str, Any]:
+    """Create a custom recall, numerical, own-words, or mistake card."""
+    with get_conn() as conn:
+        try:
+            return create_custom_revision_card(
+                conn, payload.topic_id, payload.card_type, payload.prompt, payload.guidance
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc

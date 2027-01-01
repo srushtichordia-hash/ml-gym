@@ -12,6 +12,8 @@ import { CurriculumView } from "./features/curriculum/CurriculumView";
 import { DashboardView } from "./features/dashboard/DashboardView";
 import { LessonView } from "./features/intuition/LessonView";
 import { ProblemPrepView } from "./features/problem-prep/ProblemPrepView";
+import { RevisionView } from "./features/revision/RevisionView";
+import { TrackerView } from "./features/tracker/TrackerView";
 import { VisualLabView } from "./features/visual-lab/VisualLabView";
 import { api } from "./lib/api";
 import type { CurriculumData, DashboardData, NavTab } from "./types/mlgym";
@@ -206,15 +208,15 @@ export function App() {
                   <VisualLabView initialExperimentId={visualExpId} />
                 )}
 
-                {activeTab === "prep-tracker" && (
-                  <ProblemPrepView topicId={activeTopicId} onRefreshApp={refreshAll} />
+                {activeTab === "prep-tracker" && curriculum && (
+                  <div className="space-y-8">
+                    <ProblemPrepView topicId={activeTopicId} onRefreshApp={refreshAll} />
+                    <TrackerView curriculum={curriculum} onRefreshApp={refreshAll} />
+                  </div>
                 )}
 
-                {activeTab === "revision" && (
-                  <ModulePlaceholderNotice
-                    title="FSRS Revision & Memory"
-                    description="Milestone 4 will load spaced-repetition recall, numerical drills, and own-words checks."
-                  />
+                {activeTab === "revision" && curriculum && (
+                  <RevisionView curriculum={curriculum} onRefreshApp={refreshAll} />
                 )}
               </>
             )}
@@ -240,21 +242,6 @@ export function App() {
           </p>
         </aside>
       )}
-    </div>
-  );
-}
-
-function ModulePlaceholderNotice({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="rounded-xl border border-[#242b36] bg-[#12161c] p-6">
-      <h2 className="text-lg font-semibold text-[#eceff4]">{title}</h2>
-      <p className="mt-2 text-sm text-[#94a3b8]">{description}</p>
     </div>
   );
 }

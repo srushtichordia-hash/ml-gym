@@ -35,3 +35,33 @@ class MasteryCheckRequest(BaseModel):
 class ProblemPrepSaveRequest(BaseModel):
     answers: dict[str, str]
     pseudocode: str = ""
+
+
+class TrackerCreateRequest(BaseModel):
+    topic_id: str
+    title: str = Field(min_length=2)
+    url: str = Field(min_length=8)
+    difficulty_rating: int = Field(default=3, ge=1, le=5)
+    assign_today: bool = True
+
+
+class TrackerUpdateRequest(BaseModel):
+    status: str | None = Field(default=None, pattern="^(not_started|attempted|completed)$")
+    attempts: int | None = Field(default=None, ge=0)
+    used_hints: bool | None = None
+    used_solution: bool | None = None
+    independently_reconstructed: bool | None = None
+    difficulty_rating: int | None = Field(default=None, ge=1, le=5)
+    notes: str | None = None
+
+
+class RevisionReviewRequest(BaseModel):
+    rating: str = Field(pattern="^(again|hard|good|easy)$")
+    learner_answer: str = ""
+
+
+class RevisionCreateRequest(BaseModel):
+    topic_id: str
+    card_type: str = Field(pattern="^(recall|numerical|explain|mistake)$")
+    prompt: str = Field(min_length=5)
+    guidance: str = Field(min_length=3)

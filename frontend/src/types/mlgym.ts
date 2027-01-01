@@ -25,6 +25,7 @@ export interface TodayPlan {
 export interface TensorTonicProblem {
   id: number;
   topic_id: string;
+  topic_title?: string;
   title: string;
   url: string;
   status: "not_started" | "attempted" | "completed";
@@ -225,4 +226,34 @@ export interface ProblemPrepResponse {
   pseudocode: string;
   completed: boolean;
   mastery?: MasteryStatus;
+}
+
+export interface RevisionCard {
+  id: string;
+  topic_id: string;
+  topic_title: string;
+  card_type: "recall" | "numerical" | "explain" | "mistake";
+  prompt: string;
+  guidance: string;
+  stability: number;
+  difficulty: number;
+  reps: number;
+  lapses: number;
+  interval_days: number;
+  state: string;
+  due_date: string;
+  previews: {
+    again: number;
+    hard: number;
+    good: number;
+    easy: number;
+  };
+}
+
+export interface RevisionQueueResponse {
+  today: string;
+  due_count: number;
+  total_count: number;
+  due_cards: RevisionCard[];
+  all_cards: RevisionCard[];
 }

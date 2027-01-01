@@ -5,6 +5,9 @@ import type {
   LessonDetailResponse,
   MasteryStatus,
   ProblemPrepResponse,
+  RevisionCard,
+  RevisionQueueResponse,
+  TensorTonicProblem,
   TodayPlan,
 } from "../types/mlgym";
 
@@ -104,5 +107,56 @@ export const api = {
     request<ProblemPrepResponse>(`/api/prep/${topicId}`, {
       method: "PUT",
       body: JSON.stringify({ answers, pseudocode }),
+    }),
+  listTrackerProblems: () =>
+    request<{ problems: TensorTonicProblem[]; assigned_today: TensorTonicProblem[] }>(
+      "/api/tracker/problems"
+    ),
+  createTrackerProblem: (payload: {
+    topic_id: string;
+    title: string;
+    url: string;
+    difficulty_rating: number;
+    assign_today: boolean;
+  }) =>
+    request<TensorTonicProblem>("/api/tracker/problems", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateTrackerProblem: (
+    problemId: number,
+    payload: {
+      status?: string;
+      attempts?: number;
+      used_hints?: boolean;
+      used_solution?: boolean;
+      independently_reconstructed?: boolean;
+      difficulty_rating?: number;
+      notes?: string;
+    }
+  ) =>
+    request<TensorTonicProblem>(`/api/tracker/problems/${problemId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  getRevisionQueue: () => request<RevisionQueueResponse>("/api/revision/queue"),
+  reviewCard: (
+    cardId: string,
+    rating: "again" | "hard" | "good" | "easy",
+    learnerAnswer: string
+  ) =>
+    request<RevisionCard>(`/api/revision/cards/${cardId}/review`, {
+      method: "POST",
+      body: JSON.stringify({ rating, learner_answer: learnerAnswer }),
+    }),
+  createRevisionCard: (payload: {
+    topic_id: string;
+    card_type: "recall" | "numerical" | "explain" | "mistake";
+    prompt: string;
+    guidance: string;
+  }) =>
+    request<RevisionCard>("/api/revision/cards", {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
 };
