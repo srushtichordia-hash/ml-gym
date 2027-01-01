@@ -1,10 +1,12 @@
-import { Check, ExternalLink, Lightbulb } from "lucide-react";
+import { Check, ExternalLink, Lightbulb, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import type { ProblemPrepResponse } from "../../types/mlgym";
 
 interface ProblemPrepViewProps {
   topicId: string;
+  problemSlug?: string | null;
+  onClearProblemSlug?: () => void;
   onRefreshApp: () => Promise<void>;
 }
 
@@ -26,7 +28,12 @@ const PHASES = [
   },
 ];
 
-export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps) {
+export function ProblemPrepView({
+  topicId,
+  problemSlug,
+  onClearProblemSlug,
+  onRefreshApp,
+}: ProblemPrepViewProps) {
   const [prep, setPrep] = useState<ProblemPrepResponse | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [pseudocode, setPseudocode] = useState<string>("");
@@ -36,8 +43,8 @@ export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps)
   useEffect(() => {
     let cancelled = false;
     setStatusMsg(null);
-    api
-      .getPrep(topicId)
+    const req = problemSlug ? api.getProblemPrep(problemSlug) : api.getPrep(topicId);
+    req
       .then((res) => {
         if (!cancelled) {
           setPrep(res);
@@ -51,7 +58,7 @@ export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps)
     return () => {
       cancelled = true;
     };
-  }, [topicId]);
+  }, [topicId, problemSlug]);
 
   if (!prep) {
     return (
@@ -62,10 +69,13 @@ export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps)
   }
 
   const questionMap = Object.fromEntries(prep.questions.map((q) => [q.id, q.label]));
+  const isSpecificProblem = Boolean(prep.problem_slug);
 
   const handleSave = async () => {
     setStatusMsg(null);
-    const saved = await api.savePrep(topicId, answers, pseudocode);
+    const saved = prep.problem_slug
+      ? await api.saveProblemPrep(prep.problem_slug, answers, pseudocode)
+      : await api.savePrep(topicId, answers, pseudocode);
     setPrep(saved);
     setStatusMsg(
       saved.completed
@@ -80,14 +90,67 @@ export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps)
       <header className="flex flex-col gap-4 border-b border-[#E2DBD0] pb-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-[#B85038]">
-            Thinking Notebook · Problem Preparation
+            Thinking Notebook · {isSpecificProblem ? "Problem-Specific Prep" : "Topic Prep"}
           </p>
           <h1 className="mt-2 font-editorial text-3xl font-semibold text-[#1C1917]">
-            Talk Through &ldquo;{prep.topic_title}&rdquo; Before Coding
+            {isSpecificProblem
+              ? `Prepare: ${prep.guidance.problem_name}`
+              : `Talk Through “${prep.topic_title}” Before Coding`}
           </h1>
-          <p className="mt-1.5 text-sm text-[#57534E]">
-            Explain the problem in plain English first so TensorTonic implementation feels natural.
+          <p className="mt-1.5 max-w-2xl text-sm text-[#57534E]">
+            {prep.guidance.short_description ??
+              "Explain the problem in plain English first so TensorTonic implementation feels natural."}
           </p>
+
+          {isSpecificProblem && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#57534E]">
+              {typeof prep.guidance.learning_order === "number" && (
+                <span className="font-mono text-[#1C1917]">
+                  Step #{prep.guidance.learning_order}
+                </span>
+              )}
+              {prep.guidance.stage_title && (
+                <span>
+                  {prep.guidance.stage_title} ·{" "}
+                  <strong className="font-medium text-[#1C1917]">{prep.topic_title}</strong>
+                </span>
+              )}
+              {prep.guidance.difficulty && (
+                <span className="border border-[#E2DBD0] bg-[#F2EDE4] px-2 py-0.5 text-[11px] font-medium text-[#1C1917]">
+                  {prep.guidance.difficulty}
+                </span>
+              )}
+              {prep.guidance.availability && (
+                <span
+                  className={`border px-2 py-0.5 text-[11px] font-medium ${
+                    prep.guidance.availability === "public"
+                      ? "border-[#3F624D]/30 bg-[#3F624D]/10 text-[#3F624D]"
+                      : "border-[#B4691E]/30 bg-[#B4691E]/10 text-[#B4691E]"
+                  }`}
+                >
+                  {prep.guidance.availability === "public" ? "Public Problem" : "TensorTonic Premium"}
+                </span>
+              )}
+              {onClearProblemSlug && (
+                <button
+                  type="button"
+                  onClick={onClearProblemSlug}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#78716C] underline decoration-[#CFC5B6] hover:text-[#B85038]"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Switch to topic default
+                </button>
+              )}
+            </div>
+          )}
+
+          {isSpecificProblem &&
+            prep.guidance.prerequisites &&
+            prep.guidance.prerequisites.length > 0 && (
+              <p className="mt-2 text-xs text-[#78716C]">
+                Prerequisites: {prep.guidance.prerequisites.join(" · ")}
+              </p>
+            )}
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -103,7 +166,7 @@ export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps)
             className="inline-flex items-center gap-1.5 border border-[#CFC5B6] bg-[#F2EDE4] px-3 py-2 text-xs font-medium text-[#1C1917] hover:border-[#B4691E]"
           >
             <Lightbulb className="h-3.5 w-3.5 text-[#B4691E]" />
-            <span>{showHints ? "Hide Edge-Case Clues" : "Need Edge-Case Clues?"}</span>
+            <span>{showHints ? "Hide Clues & Outline" : "Need Thinking Clues?"}</span>
           </button>
           <a
             href={prep.tensortonic_url}
@@ -118,16 +181,41 @@ export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps)
       </header>
 
       {showHints && (
-        <aside className="border-l-2 border-[#B4691E] bg-[#F2EDE4] p-5 text-xs text-[#1C1917]">
+        <aside className="space-y-3 border-l-2 border-[#B4691E] bg-[#F2EDE4] p-5 text-xs text-[#1C1917]">
           <p className="font-semibold uppercase tracking-widest text-[#B4691E]">
-            Tiny Example &amp; Edge Cases
+            Reasoning Hints &amp; Edge Cases (No Spoilers)
           </p>
-          <p className="mt-2 font-mono">{prep.guidance.tiny_example}</p>
-          <ul className="mt-2 list-disc space-y-1 pl-4 text-[#57534E]">
-            {prep.guidance.edge_cases.map((ec) => (
-              <li key={ec}>{ec}</li>
-            ))}
-          </ul>
+          {prep.guidance.math_focus && (
+            <p>
+              <strong className="font-semibold">Math Focus:</strong> {prep.guidance.math_focus}
+            </p>
+          )}
+          {prep.guidance.io_hint && (
+            <p>
+              <strong className="font-semibold">Input / Output Shape:</strong> {prep.guidance.io_hint}
+            </p>
+          )}
+          <p className="font-mono text-[#1C1917]">{prep.guidance.tiny_example}</p>
+          {prep.guidance.edge_cases && prep.guidance.edge_cases.length > 0 && (
+            <div>
+              <p className="font-semibold text-[#57534E]">Edge cases to check:</p>
+              <ul className="mt-1 list-disc space-y-1 pl-4 text-[#57534E]">
+                {prep.guidance.edge_cases.map((ec) => (
+                  <li key={ec}>{ec}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {prep.guidance.pseudocode_outline && prep.guidance.pseudocode_outline.length > 0 && (
+            <div>
+              <p className="font-semibold text-[#57534E]">Algorithm Decomposition Outline:</p>
+              <ul className="mt-1 space-y-1 font-mono text-[11px] text-[#57534E]">
+                {prep.guidance.pseudocode_outline.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </aside>
       )}
 
@@ -178,7 +266,7 @@ export function ProblemPrepView({ topicId, onRefreshApp }: ProblemPrepViewProps)
               rows={11}
               value={pseudocode}
               onChange={(e) => setPseudocode(e.target.value)}
-              placeholder={"1. Check lengths match\n2. Start total = 0\n3. Loop over each index...\n4. Return total"}
+              placeholder={"1. Check input lengths/shapes match\n2. Initialise accumulator\n3. Apply core operation step by step\n4. Return exact target type"}
               className="mt-4 w-full border border-[#E2DBD0] bg-[#FAF7F2] p-4 font-mono text-xs leading-relaxed text-[#1C1917] focus:border-[#B85038] focus:outline-none"
             />
 

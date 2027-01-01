@@ -220,17 +220,96 @@ export interface LessonDetailResponse {
 export interface ProblemPrepResponse {
   topic_id: string;
   topic_title: string;
+  problem_slug?: string;
   tensortonic_url: string;
   questions: { id: string; label: string }[];
   guidance: {
     problem_name: string;
+    problem_slug?: string;
+    short_description?: string;
+    io_hint?: string;
+    math_focus?: string;
     tiny_example: string;
     edge_cases: string[];
+    pseudocode_outline?: string[];
+    difficulty?: string;
+    availability?: string;
+    base_category?: string;
+    stage_title?: string;
+    prerequisites?: string[];
+    learning_order?: number;
   };
   answers: Record<string, string>;
   pseudocode: string;
   completed: boolean;
   mastery?: MasteryStatus;
+}
+
+export interface LibraryProblem {
+  tensortonic_number: number;
+  slug: string;
+  title: string;
+  url: string;
+  difficulty: "Easy" | "Medium" | "Hard";
+  difficulty_rating: number;
+  category: string;
+  base_category: string;
+  is_premium: boolean;
+  availability: "public" | "premium_locked";
+  stage_id: string;
+  stage_number: number;
+  stage_title: string;
+  topic_id: string;
+  topic_title: string;
+  related_topic_ids: string[];
+  prerequisites: string[];
+  short_description: string;
+  learning_order: number;
+  link_verified?: boolean | null;
+  http_status?: number | null;
+  tracker_id: number | null;
+  status: "not_started" | "attempted" | "completed";
+  attempts: number;
+  used_hints: boolean;
+  used_solution: boolean;
+  independently_reconstructed: boolean;
+  learner_difficulty_rating: number;
+  notes: string;
+  assigned_date: string | null;
+  prep_completed: boolean;
+}
+
+export interface LibraryTopicBucket {
+  id: string;
+  title: string;
+  order: number;
+  primary_count: number;
+  total_count: number;
+}
+
+export interface LibraryStageNode {
+  id: string;
+  number: number;
+  title: string;
+  count: number;
+  topics: LibraryTopicBucket[];
+}
+
+export interface LibraryQueryResponse {
+  total_catalog: number;
+  filtered_total: number;
+  offset: number;
+  limit: number;
+  stage_counts: Record<string, number>;
+  availability_counts: Record<string, number>;
+  difficulty_counts: Record<string, number>;
+  status_counts: Record<string, number>;
+  verified_link_counts: {
+    verified: number;
+    unverified: number;
+  };
+  stages: LibraryStageNode[];
+  problems: LibraryProblem[];
 }
 
 export interface RevisionCard {

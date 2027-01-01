@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS study_logs (
 CREATE TABLE IF NOT EXISTS tensortonic_problems (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     topic_id TEXT NOT NULL,
+    problem_slug TEXT DEFAULT NULL,
     title TEXT NOT NULL,
     url TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'not_started',
@@ -107,12 +108,14 @@ CREATE TABLE IF NOT EXISTS tensortonic_problems (
 
 CREATE TABLE IF NOT EXISTS problem_preps (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    topic_id TEXT NOT NULL UNIQUE,
+    topic_id TEXT NOT NULL,
+    problem_slug TEXT NOT NULL DEFAULT '',
     problem_title TEXT NOT NULL DEFAULT '',
     answers_json TEXT NOT NULL DEFAULT '{}',
     pseudocode TEXT NOT NULL DEFAULT '',
     completed INTEGER NOT NULL DEFAULT 0,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    UNIQUE(topic_id, problem_slug)
 );
 
 CREATE TABLE IF NOT EXISTS revision_cards (
@@ -168,59 +171,108 @@ CREATE TABLE IF NOT EXISTS mentor_messages (
 CURATED_TENSORTONIC_PROBLEMS = [
     {
         "topic_id": "scalars-vectors-matrices",
-        "title": "Matrix Dimensions & Shape Check",
-        "url": "https://www.tensortonic.com/problems",
+        "problem_slug": "matrix-trace",
+        "title": "Matrix Trace",
+        "url": "https://www.tensortonic.com/problems/matrix-trace",
         "difficulty_rating": 1,
     },
     {
         "topic_id": "dot-product",
-        "title": "Dot Product Implementation",
-        "url": "https://www.tensortonic.com/problems",
+        "problem_slug": "dot-product",
+        "title": "Implement Dot Product",
+        "url": "https://www.tensortonic.com/problems/dot-product",
         "difficulty_rating": 1,
     },
     {
         "topic_id": "cosine-similarity",
-        "title": "Cosine Similarity",
-        "url": "https://www.tensortonic.com/problems",
-        "difficulty_rating": 2,
+        "problem_slug": "cosine-similarity",
+        "title": "Implement Cosine Similarity in Python (NumPy)",
+        "url": "https://www.tensortonic.com/problems/cosine-similarity",
+        "difficulty_rating": 1,
     },
     {
         "topic_id": "matrix-transpose",
+        "problem_slug": "matrix-transpose",
         "title": "Matrix Transpose",
-        "url": "https://www.tensortonic.com/problems",
+        "url": "https://www.tensortonic.com/problems/matrix-transpose",
         "difficulty_rating": 1,
     },
     {
         "topic_id": "matrix-multiplication",
-        "title": "Matrix Multiplication",
-        "url": "https://www.tensortonic.com/problems",
-        "difficulty_rating": 2,
+        "problem_slug": "la-matrix-multiply",
+        "title": "Matrix Multiply",
+        "url": "https://www.tensortonic.com/problems/la-matrix-multiply",
+        "difficulty_rating": 1,
     },
     {
         "topic_id": "sigmoid",
+        "problem_slug": "sigmoid-numpy",
         "title": "Implement Sigmoid in NumPy",
-        "url": "https://www.tensortonic.com/problems",
+        "url": "https://www.tensortonic.com/problems/sigmoid-numpy",
         "difficulty_rating": 1,
     },
     {
         "topic_id": "softmax",
-        "title": "Implement Softmax in NumPy",
-        "url": "https://www.tensortonic.com/problems",
+        "problem_slug": "softmax-function",
+        "title": "Implement Numerically Stable Softmax",
+        "url": "https://www.tensortonic.com/problems/softmax-function",
         "difficulty_rating": 2,
     },
     {
         "topic_id": "mean-squared-error",
+        "problem_slug": "mean-squared-error",
         "title": "Mean Squared Error (MSE)",
-        "url": "https://www.tensortonic.com/problems",
+        "url": "https://www.tensortonic.com/problems/mean-squared-error",
         "difficulty_rating": 1,
     },
     {
         "topic_id": "logistic-regression",
+        "problem_slug": "logistic-regression-training",
         "title": "Logistic Regression Training Loop",
-        "url": "https://www.tensortonic.com/problems",
-        "difficulty_rating": 3,
+        "url": "https://www.tensortonic.com/problems/logistic-regression-training",
+        "difficulty_rating": 2,
     },
 ]
+
+
+def _migrate_schema(conn: sqlite3.Connection) -> None:
+    """Safely migrate existing SQLite schemas without losing learner progress."""
+    tt_cols = {
+        row["name"]
+        for row in conn.execute("PRAGMA table_info(tensortonic_problems)").fetchall()
+    }
+    if "problem_slug" not in tt_cols:
+        conn.execute("ALTER TABLE tensortonic_problems ADD COLUMN problem_slug TEXT DEFAULT NULL")
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_tensortonic_problems_slug ON tensortonic_problems(problem_slug)"
+    )
+
+    prep_cols = {
+        row["name"]
+        for row in conn.execute("PRAGMA table_info(problem_preps)").fetchall()
+    }
+    if "problem_slug" not in prep_cols:
+        conn.executescript(
+            """
+            CREATE TABLE IF NOT EXISTS problem_preps_new (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                topic_id TEXT NOT NULL,
+                problem_slug TEXT NOT NULL DEFAULT '',
+                problem_title TEXT NOT NULL DEFAULT '',
+                answers_json TEXT NOT NULL DEFAULT '{}',
+                pseudocode TEXT NOT NULL DEFAULT '',
+                completed INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL,
+                UNIQUE(topic_id, problem_slug)
+            );
+            INSERT INTO problem_preps_new
+            (id, topic_id, problem_slug, problem_title, answers_json, pseudocode, completed, updated_at)
+            SELECT id, topic_id, '', problem_title, answers_json, pseudocode, completed, updated_at
+            FROM problem_preps;
+            DROP TABLE problem_preps;
+            ALTER TABLE problem_preps_new RENAME TO problem_preps;
+            """
+        )
 
 
 def init_db(db_path: Path | None = None) -> None:
@@ -230,6 +282,7 @@ def init_db(db_path: Path | None = None) -> None:
     _INITIALIZED_PATHS.add(str(path.resolve()))
     with get_conn(path, auto_init=False) as conn:
         conn.executescript(SCHEMA_SQL)
+        _migrate_schema(conn)
 
         existing_settings = conn.execute(
             "SELECT id FROM learner_settings WHERE id = 1"
@@ -253,13 +306,14 @@ def init_db(db_path: Path | None = None) -> None:
                 conn.execute(
                     """
                     INSERT INTO tensortonic_problems
-                    (topic_id, title, url, status, attempts, used_hints, used_solution,
+                    (topic_id, problem_slug, title, url, status, attempts, used_hints, used_solution,
                      independently_reconstructed, difficulty_rating, notes, assigned_date,
                      is_curated, updated_at)
-                    VALUES (?, ?, ?, 'not_started', 0, 0, 0, 0, ?, '', ?, 1, ?)
+                    VALUES (?, ?, ?, ?, 'not_started', 0, 0, 0, 0, ?, '', ?, 1, ?)
                     """,
                     (
                         item["topic_id"],
+                        item["problem_slug"],
                         item["title"],
                         item["url"],
                         item["difficulty_rating"],

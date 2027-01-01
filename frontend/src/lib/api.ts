@@ -3,6 +3,8 @@ import type {
   DashboardData,
   LearnerSettings,
   LessonDetailResponse,
+  LibraryProblem,
+  LibraryQueryResponse,
   MasteryStatus,
   MentorThreadResponse,
   ProblemPrepResponse,
@@ -149,6 +151,54 @@ export const api = {
     request<ProblemPrepResponse>(`/api/prep/${topicId}`, {
       method: "PUT",
       body: JSON.stringify({ answers, pseudocode }),
+    }),
+  getProblemPrep: (slug: string) =>
+    request<ProblemPrepResponse>(`/api/prep/problem/${encodeURIComponent(slug)}`),
+  saveProblemPrep: (slug: string, answers: Record<string, string>, pseudocode: string) =>
+    request<ProblemPrepResponse>(`/api/prep/problem/${encodeURIComponent(slug)}`, {
+      method: "PUT",
+      body: JSON.stringify({ answers, pseudocode }),
+    }),
+  queryLibrary: (params: {
+    q?: string;
+    stage_id?: string;
+    topic_id?: string;
+    difficulty?: string;
+    availability?: string;
+    status?: string;
+    sort?: string;
+    offset?: number;
+    limit?: number;
+  }) => {
+    const sp = new URLSearchParams();
+    if (params.q) sp.set("q", params.q);
+    if (params.stage_id) sp.set("stage_id", params.stage_id);
+    if (params.topic_id) sp.set("topic_id", params.topic_id);
+    if (params.difficulty) sp.set("difficulty", params.difficulty);
+    if (params.availability) sp.set("availability", params.availability);
+    if (params.status) sp.set("status", params.status);
+    if (params.sort) sp.set("sort", params.sort);
+    if (typeof params.offset === "number") sp.set("offset", String(params.offset));
+    if (typeof params.limit === "number") sp.set("limit", String(params.limit));
+    const qs = sp.toString();
+    return request<LibraryQueryResponse>(`/api/library/problems${qs ? `?${qs}` : ""}`);
+  },
+  logLibraryProblem: (
+    slug: string,
+    payload: {
+      status?: string;
+      attempts?: number;
+      used_hints?: boolean;
+      used_solution?: boolean;
+      independently_reconstructed?: boolean;
+      difficulty_rating?: number;
+      notes?: string;
+      assign_today?: boolean;
+    }
+  ) =>
+    request<LibraryProblem>(`/api/library/problems/${encodeURIComponent(slug)}/log`, {
+      method: "POST",
+      body: JSON.stringify(payload),
     }),
   listTrackerProblems: () =>
     request<{ problems: TensorTonicProblem[]; assigned_today: TensorTonicProblem[] }>(

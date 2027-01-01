@@ -25,6 +25,7 @@ export function App() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [curriculum, setCurriculum] = useState<CurriculumData | null>(null);
   const [activeTopicId, setActiveTopicId] = useState<string>("scalars-vectors-matrices");
+  const [activeProblemSlug, setActiveProblemSlug] = useState<string | null>(null);
   const [visualExpId, setVisualExpId] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -57,6 +58,7 @@ export function App() {
       setError(null);
       await api.openTopic(topicId);
       setActiveTopicId(topicId);
+      setActiveProblemSlug(null);
       setActiveTab("learn");
       await refreshAll();
     } catch (err) {
@@ -206,9 +208,22 @@ export function App() {
 
             {activeTab === "prep-tracker" && curriculum && (
               <div className="space-y-12">
-                <ProblemPrepView topicId={activeTopicId} onRefreshApp={refreshAll} />
+                <ProblemPrepView
+                  topicId={activeTopicId}
+                  problemSlug={activeProblemSlug}
+                  onClearProblemSlug={() => setActiveProblemSlug(null)}
+                  onRefreshApp={refreshAll}
+                />
                 <div className="border-t border-[#E2DBD0] pt-10">
-                  <TrackerView curriculum={curriculum} onRefreshApp={refreshAll} />
+                  <TrackerView
+                    curriculum={curriculum}
+                    onRefreshApp={refreshAll}
+                    onSelectProblemForPrep={(slug, topicId) => {
+                      setActiveProblemSlug(slug);
+                      setActiveTopicId(topicId);
+                      window.scrollTo?.({ top: 0, behavior: "smooth" });
+                    }}
+                  />
                 </div>
               </div>
             )}
