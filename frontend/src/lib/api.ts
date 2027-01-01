@@ -12,6 +12,42 @@ import type {
   TodayPlan,
 } from "../types/mlgym";
 
+const BACKUP_STORAGE_KEY = "ml_gym_state_v1";
+
+async function syncBackupToLocalStorage() {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    const res = await fetch("/api/state/export");
+    if (!res.ok) return;
+    const snapshot = (await res.json()) as { has_activity?: boolean };
+    if (snapshot.has_activity) {
+      window.localStorage.setItem(BACKUP_STORAGE_KEY, JSON.stringify(snapshot));
+    }
+  } catch {
+    // non-fatal backup sync
+  }
+}
+
+export async function restoreBackupIfColdStart(): Promise<void> {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    const saved = window.localStorage.getItem(BACKUP_STORAGE_KEY);
+    if (!saved) return;
+    const res = await fetch("/api/state/export");
+    if (!res.ok) return;
+    const current = (await res.json()) as { has_activity?: boolean };
+    if (!current.has_activity) {
+      await fetch("/api/state/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: saved,
+      });
+    }
+  } catch {
+    // non-fatal restore attempt
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, {
     headers: {
@@ -32,7 +68,12 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     throw new Error(message);
   }
 
-  return (await response.json()) as T;
+  const data = (await response.json()) as T;
+  const method = (options?.method ?? "GET").toUpperCase();
+  if (method !== "GET" && !path.startsWith("/api/state/")) {
+    void syncBackupToLocalStorage();
+  }
+  return data;
 }
 
 export const api = {
