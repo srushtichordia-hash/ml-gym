@@ -161,7 +161,7 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
 
       {/* Add Custom Mistake / Recall Card + Upcoming List */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-[#242b36] bg-[#12161c] p-6">
+        <section className="min-w-0 rounded-xl border border-[#242b36] bg-[#12161c] p-6">
           <h2 className="text-base font-semibold text-[#eceff4]">
             Save a Mistake or Recall Question
           </h2>
@@ -170,7 +170,7 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
               <select
                 value={newTopicId}
                 onChange={(e) => setNewTopicId(e.target.value)}
-                className="rounded-lg border border-[#242b36] bg-[#0b0d10] px-3 py-2 text-xs text-[#eceff4]"
+                className="w-full min-w-0 max-w-full rounded-lg border border-[#242b36] bg-[#0b0d10] px-3 py-2 text-xs text-[#eceff4]"
               >
                 {allTopics.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -185,7 +185,7 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
                     e.target.value as "recall" | "numerical" | "explain" | "mistake"
                   )
                 }
-                className="rounded-lg border border-[#242b36] bg-[#0b0d10] px-3 py-2 text-xs text-[#eceff4]"
+                className="w-full min-w-0 max-w-full rounded-lg border border-[#242b36] bg-[#0b0d10] px-3 py-2 text-xs text-[#eceff4]"
               >
                 <option value="mistake">Previous Mistake</option>
                 <option value="recall">Quick Recall</option>
@@ -219,7 +219,7 @@ export function RevisionView({ curriculum, onRefreshApp }: RevisionViewProps) {
           </form>
         </section>
 
-        <section className="rounded-xl border border-[#242b36] bg-[#12161c] p-6">
+        <section className="min-w-0 rounded-xl border border-[#242b36] bg-[#12161c] p-6">
           <h2 className="text-base font-semibold text-[#eceff4]">Scheduled Cards</h2>
           {queue.all_cards.length === 0 ? (
             <p className="mt-3 text-xs text-[#94a3b8]">No cards scheduled yet.</p>

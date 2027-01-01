@@ -110,7 +110,7 @@ export function TrackerView({ curriculum, onRefreshApp }: TrackerViewProps) {
             aria-label="Associate curriculum topic"
             value={newTopicId}
             onChange={(e) => setNewTopicId(e.target.value)}
-            className="rounded-lg border border-[#242b36] bg-[#0b0d10] px-2 py-2 text-xs text-[#eceff4] md:col-span-3"
+            className="w-full min-w-0 max-w-full rounded-lg border border-[#242b36] bg-[#0b0d10] px-2 py-2 text-xs text-[#eceff4] md:col-span-3"
           >
             {allTopics.map((t) => (
               <option key={t.id} value={t.id}>
