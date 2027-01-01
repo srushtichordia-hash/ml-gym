@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { CurriculumView } from "./features/curriculum/CurriculumView";
 import { DashboardView } from "./features/dashboard/DashboardView";
+import { LessonView } from "./features/intuition/LessonView";
 import { api } from "./lib/api";
 import type { CurriculumData, DashboardData, NavTab } from "./types/mlgym";
 
@@ -187,9 +188,11 @@ export function App() {
                 )}
 
                 {activeTab === "learn" && (
-                  <ModulePlaceholderNotice
-                    title={`Intuition Engine — ${activeTopicId}`}
-                    description="Milestone 2 will load the 10-step Intuition Engine, numerical dry runs, and mastery exercises for this topic."
+                  <LessonView
+                    topicId={activeTopicId}
+                    onRefreshApp={refreshAll}
+                    onNavigate={(tab) => setActiveTab(tab)}
+                    onAskMentor={() => setMentorOpen(true)}
                   />
                 )}
 

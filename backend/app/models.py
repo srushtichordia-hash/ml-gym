@@ -13,3 +13,20 @@ class SettingsUpdate(BaseModel):
 class ToggleBlockRequest(BaseModel):
     block_id: str
     completed: bool
+
+
+class StepCompleteRequest(BaseModel):
+    step_number: int = Field(ge=1, le=10)
+
+
+class NumericalSubmitRequest(BaseModel):
+    answers: dict[str, float]
+
+
+class IntuitionSubmitRequest(BaseModel):
+    answers: dict[str, int]
+
+
+class MasteryCheckRequest(BaseModel):
+    confidence_rating: int = Field(ge=1, le=5)
+    own_words_summary: str = Field(min_length=1)

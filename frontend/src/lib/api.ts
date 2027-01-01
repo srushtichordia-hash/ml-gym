@@ -2,6 +2,8 @@ import type {
   CurriculumData,
   DashboardData,
   LearnerSettings,
+  LessonDetailResponse,
+  MasteryStatus,
   TodayPlan,
 } from "../types/mlgym";
 
@@ -50,4 +52,50 @@ export const api = {
         ai_mode: aiMode,
       }),
     }),
+  getLesson: (topicId: string) => request<LessonDetailResponse>(`/api/lessons/${topicId}`),
+  completeLessonStep: (topicId: string, stepNumber: number) =>
+    request<{ steps_completed: number[]; mastery: MasteryStatus }>(
+      `/api/lessons/${topicId}/step`,
+      {
+        method: "POST",
+        body: JSON.stringify({ step_number: stepNumber }),
+      }
+    ),
+  submitNumerical: (topicId: string, answers: Record<string, number>) =>
+    request<{
+      score: number;
+      total: number;
+      passed: boolean;
+      results: { id: string; correct: boolean; expected: number; explanation: string }[];
+      mastery: MasteryStatus;
+    }>(`/api/lessons/${topicId}/submit-numerical`, {
+      method: "POST",
+      body: JSON.stringify({ answers }),
+    }),
+  submitIntuition: (topicId: string, answers: Record<string, number>) =>
+    request<{
+      score: number;
+      total: number;
+      passed: boolean;
+      results: { id: string; correct: boolean; correct_index: number; explanation: string }[];
+      mastery: MasteryStatus;
+    }>(`/api/lessons/${topicId}/submit-intuition`, {
+      method: "POST",
+      body: JSON.stringify({ answers }),
+    }),
+  submitMasteryCheck: (
+    topicId: string,
+    confidenceRating: number,
+    ownWordsSummary: string
+  ) =>
+    request<{ confidence_rating: number; mastery: MasteryStatus; status: string }>(
+      `/api/lessons/${topicId}/mastery-check`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          confidence_rating: confidenceRating,
+          own_words_summary: ownWordsSummary,
+        }),
+      }
+    ),
 };
