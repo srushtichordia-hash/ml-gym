@@ -9,8 +9,7 @@
     },
     "backend": {
       "root": "backend",
-      "entrypoint": "app.main:app",
-      "excludeFiles": "tests/**"
+      "entrypoint": "app.main:app"
     }
   },
   "rewrites": [
