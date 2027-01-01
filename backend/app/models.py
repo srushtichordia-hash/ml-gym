@@ -65,3 +65,13 @@ class RevisionCreateRequest(BaseModel):
     card_type: str = Field(pattern="^(recall|numerical|explain|mistake)$")
     prompt: str = Field(min_length=5)
     guidance: str = Field(min_length=3)
+
+
+class MentorInteractRequest(BaseModel):
+    topic_id: str
+    action: str = Field(pattern="^(ask|next_hint|simpler|extra_exercise|review_text)$")
+    message: str = ""
+
+
+class MentorResetRequest(BaseModel):
+    topic_id: str
