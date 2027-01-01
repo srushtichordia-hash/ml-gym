@@ -210,3 +210,19 @@ export interface LessonDetailResponse {
     mastery: MasteryStatus;
   };
 }
+
+export interface ProblemPrepResponse {
+  topic_id: string;
+  topic_title: string;
+  tensortonic_url: string;
+  questions: { id: string; label: string }[];
+  guidance: {
+    problem_name: string;
+    tiny_example: string;
+    edge_cases: string[];
+  };
+  answers: Record<string, string>;
+  pseudocode: string;
+  completed: boolean;
+  mastery?: MasteryStatus;
+}

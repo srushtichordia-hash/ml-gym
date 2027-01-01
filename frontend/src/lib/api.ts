@@ -4,6 +4,7 @@ import type {
   LearnerSettings,
   LessonDetailResponse,
   MasteryStatus,
+  ProblemPrepResponse,
   TodayPlan,
 } from "../types/mlgym";
 
@@ -98,4 +99,10 @@ export const api = {
         }),
       }
     ),
+  getPrep: (topicId: string) => request<ProblemPrepResponse>(`/api/prep/${topicId}`),
+  savePrep: (topicId: string, answers: Record<string, string>, pseudocode: string) =>
+    request<ProblemPrepResponse>(`/api/prep/${topicId}`, {
+      method: "PUT",
+      body: JSON.stringify({ answers, pseudocode }),
+    }),
 };
